@@ -12,6 +12,12 @@ export const PROFILES = {
   dad: { id: "dad", name: "Dad", avatar: "🦁", color: "#ffde42" },
 };
 
+export const AVATARS = [
+  "🦄", "🦊", "🦋", "🦁", "🦖", "🐱", "🐶", "🐼",
+  "🐸", "🐙", "🐉", "🦉", "🐬", "🐝", "🚀", "👑",
+  "⭐", "🌈", "🍓", "🎮",
+];
+
 const STORAGE_PREFIX = "rust_retro_arcade_v1_";
 
 export function loadProfile(id) {
@@ -29,10 +35,22 @@ export function loadProfile(id) {
     const raw = localStorage.getItem(STORAGE_PREFIX + id);
     if (!raw) return base;
     const parsed = JSON.parse(raw);
-    return { ...base, ...parsed, name: meta.name, avatar: meta.avatar, color: meta.color, mastered: parsed.mastered || {} };
+    return {
+      ...base,
+      ...parsed,
+      name: meta.name,
+      avatar: parsed.avatar || meta.avatar,
+      color: meta.color,
+      mastered: parsed.mastered || {},
+    };
   } catch {
     return base;
   }
+}
+
+export function setProfileAvatar(profile, avatar) {
+  profile.avatar = avatar;
+  saveProfile(profile);
 }
 
 export function saveProfile(data) {

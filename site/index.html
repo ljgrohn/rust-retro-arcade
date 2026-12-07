@@ -356,9 +356,39 @@
       transition: transform 0.12s ease, border-color 0.15s ease;
     }
     .char-card:hover { transform: translateY(-3px); border-color: var(--gold); }
-    .char-emoji { font-size: 3.2rem; display: block; margin-bottom: 8px; }
-    .char-name { font-size: 1.3rem; font-weight: 800; display: block; }
-    .char-stats { font-size: 0.8rem; color: var(--gold); margin-top: 6px; display: block; }
+    .char-emoji { font-size: 3.2rem; display: block; margin-bottom: 6px; }
+    .char-name { font-size: 1.25rem; font-weight: 800; display: block; }
+    .char-stats { font-size: 0.78rem; color: var(--gold); margin-top: 4px; display: block; }
+    .char-edit-btn {
+      margin-top: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid #485b9c;
+      border-radius: 999px;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .char-edit-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .avatar-picker-wrap { margin-top: 14px; }
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+    .avatar-opt {
+      background: var(--panel2);
+      border: 2px solid #324178;
+      border-radius: 12px;
+      font-size: 1.8rem;
+      padding: 8px 4px;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.12s ease;
+    }
+    .avatar-opt:hover { transform: scale(1.1); border-color: var(--gold); }
+    .avatar-opt.selected { border-color: var(--mint); background: #17343a; }
 
     .controls {
       margin-top: 12px;
@@ -403,12 +433,13 @@
   </style>
 </head>
 <body>
-  <!-- Emmy & Kennedy Character Login Modal -->
+  <!-- Family Character Login Modal -->
   <div class="modal-backdrop" id="profileModal">
     <div class="modal-card">
-      <h2>★ WHO'S PLAYING? ★</h2>
-      <p>Pick your character to save your stars & mastered skills!</p>
+      <h2 id="modalTitle">★ WHO'S PLAYING? ★</h2>
+      <p id="modalSub">Pick your character to save your stars & mastered skills!</p>
       <div class="char-grid" id="charGrid"></div>
+      <div class="avatar-picker-wrap hidden" id="avatarPicker"></div>
     </div>
   </div>
 
@@ -464,7 +495,7 @@
   </div>
 
   <script type="module">
-    import { PROFILES, loadProfile, EduArcade } from "./edu-games.js";
+    import { PROFILES, AVATARS, loadProfile, setProfileAvatar, EduArcade } from "./edu-games.js";
 
     const WASM_HINTS = [
       "<strong>HOP HERO:</strong> Hold <strong>← / →</strong> (or A/D) to run smoothly — even while jumping! · <strong>Space</strong> to Jump (tap twice for <strong>Double Jump!</strong>) · <strong>↑ / ↓</strong> climb vines · <strong>R</strong> restart · <strong>P</strong> pause",
@@ -549,20 +580,63 @@
 
     const edu = new EduArcade(eduWrap, playSfx, () => updateProfilePill());
 
+    const avatarPicker = document.getElementById("avatarPicker");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalSub = document.getElementById("modalSub");
+
+    function openAvatarPicker(pid) {
+      const data = loadProfile(pid);
+      modalTitle.textContent = `★ PICK ${data.name.toUpperCase()}'S AVATAR ★`;
+      modalSub.textContent = "Tap any avatar to save it to your profile!";
+      charGrid.classList.add("hidden");
+      avatarPicker.classList.remove("hidden");
+
+      const opts = AVATARS.map(
+        (av) => `<button class="avatar-opt ${av === data.avatar ? "selected" : ""}" data-av="${av}">${av}</button>`
+      ).join("");
+      avatarPicker.innerHTML = `
+        <div class="avatar-grid">${opts}</div>
+        <button class="edu-back" id="backToChars">◀ Back to Characters</button>
+      `;
+
+      avatarPicker.querySelectorAll(".avatar-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ensureAudio();
+          playSfx(4);
+          setProfileAvatar(data, btn.dataset.av);
+          if (activeProfile.id === data.id) {
+            activeProfile = loadProfile(data.id);
+            updateProfilePill();
+            edu.setProfile(activeProfile);
+          }
+          openProfileModal();
+        });
+      });
+      avatarPicker.querySelector("#backToChars").addEventListener("click", openProfileModal);
+    }
+
     function openProfileModal() {
+      modalTitle.textContent = "★ WHO'S PLAYING? ★";
+      modalSub.textContent = "Pick your character to save your stars & mastered skills!";
+      avatarPicker.classList.add("hidden");
+      charGrid.classList.remove("hidden");
+
       charGrid.innerHTML = Object.values(PROFILES)
         .map((meta) => {
           const data = loadProfile(meta.id);
           const masteredCount = Object.values(data.mastered).filter((m) => m.mastered).length;
-          return `<button class="char-card" data-pid="${meta.id}" style="border-color:${meta.color}">
-            <span class="char-emoji">${meta.avatar}</span>
-            <span class="char-name">${meta.name}</span>
+          return `<div class="char-card" data-pid="${meta.id}" style="border-color:${meta.color}">
+            <span class="char-emoji">${data.avatar}</span>
+            <span class="char-name">${data.name}</span>
             <span class="char-stats">★ ${data.stars} Stars · ${masteredCount} Mastered</span>
-          </button>`;
+            <button class="char-edit-btn" data-edit="${meta.id}">✏️ Change Avatar</button>
+          </div>`;
         })
         .join("");
+
       charGrid.querySelectorAll(".char-card").forEach((c) => {
-        c.addEventListener("click", () => {
+        c.addEventListener("click", (e) => {
+          if (e.target.closest(".char-edit-btn")) return;
           ensureAudio();
           playSfx(10);
           activeProfile = loadProfile(c.dataset.pid);
@@ -571,6 +645,15 @@
           modal.classList.add("hidden");
         });
       });
+
+      charGrid.querySelectorAll(".char-edit-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          ensureAudio();
+          openAvatarPicker(btn.dataset.edit);
+        });
+      });
+
       modal.classList.remove("hidden");
     }
 
