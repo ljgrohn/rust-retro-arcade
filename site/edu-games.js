@@ -1,8 +1,9 @@
 // ============================================================================
-// Emmy & Kennedy Learning Arcade
-// 1. Math Meteors  (Focused Arithmetic & Single Times-Tables Mastery)
-// 2. Spell-a-Saurus (Focused Phonics & Spelling with Spoken Audio)
-// 3. Number Hop     (Skip-Counting & Fact Fluency Lily-Pad Frog)
+// Emmy, Kennedy, Mom & Dad — Adaptive Retro Learning Arcade
+// Continuous ramping mastery (auto levels UP on mastery, steps DOWN on misses!)
+// 1. Math Meteors  — Starts with 1..5 + 1 = ? and builds through Times Tables
+// 2. Spell-a-Saurus — 136 words across 10 adaptive phonics & spelling levels
+// 3. Number Hop     — Clean lily pads, adaptive skip-counting 1s through 9s
 // ============================================================================
 
 export const PROFILES = {
@@ -18,7 +19,7 @@ export const AVATARS = [
   "⭐", "🌈", "🍓", "🎮",
 ];
 
-const STORAGE_PREFIX = "rust_retro_arcade_v1_";
+const STORAGE_PREFIX = "rust_retro_arcade_v2_";
 
 export function loadProfile(id) {
   const meta = PROFILES[id] || PROFILES.emmy;
@@ -28,29 +29,31 @@ export function loadProfile(id) {
     avatar: meta.avatar,
     color: meta.color,
     stars: 0,
-    bestStreak: 0,
-    mastered: {}, // { packKey: { runs: number, mastered: bool } }
+    mathLevel: 1,
+    spellLevel: 1,
+    hopLevel: 1,
+    mastered: {},
   };
   try {
-    const raw = localStorage.getItem(STORAGE_PREFIX + id);
+    const raw = localStorage.getItem(STORAGE_PREFIX + id)
+      || localStorage.getItem("rust_retro_arcade_v1_" + id);
     if (!raw) return base;
     const parsed = JSON.parse(raw);
     return {
       ...base,
       ...parsed,
+      id: meta.id,
       name: meta.name,
       avatar: parsed.avatar || meta.avatar,
       color: meta.color,
+      mathLevel: Math.max(1, Math.min(MATH_LEVELS.length, parsed.mathLevel || 1)),
+      spellLevel: Math.max(1, Math.min(SPELL_LEVELS.length, parsed.spellLevel || 1)),
+      hopLevel: Math.max(1, Math.min(HOP_LEVELS.length, parsed.hopLevel || 1)),
       mastered: parsed.mastered || {},
     };
   } catch {
     return base;
   }
-}
-
-export function setProfileAvatar(profile, avatar) {
-  profile.avatar = avatar;
-  saveProfile(profile);
 }
 
 export function saveProfile(data) {
@@ -59,101 +62,115 @@ export function saveProfile(data) {
   } catch {}
 }
 
-export function recordMastery(profile, packKey, starsEarned, completedRound) {
-  profile.stars += starsEarned;
-  const entry = profile.mastered[packKey] || { runs: 0, mastered: false };
-  if (completedRound) {
-    entry.runs += 1;
-    entry.mastered = true;
-  }
-  profile.mastered[packKey] = entry;
+export function setProfileAvatar(profile, avatar) {
+  profile.avatar = avatar;
   saveProfile(profile);
 }
-
-// ============================================================================
-// 1. MATH METEORS PACKS (One focused skill per pack!)
-// ============================================================================
-export const MATH_PACKS = [
-  { key: "m_make10", group: "Early Math (Age 5+)", label: "Make 5 & 10", gen: genMake10 },
-  { key: "m_plus12", group: "Early Math (Age 5+)", label: "+1 & +2 Facts", gen: genPlus12 },
-  { key: "m_add10", group: "Early Math (Age 5+)", label: "Add up to 10", gen: genAdd10 },
-  { key: "m_sub10", group: "Early Math (Age 5+)", label: "Subtract within 10", gen: genSub10 },
-  { key: "m_doubles", group: "Growing Math (Age 6-8)", label: "Doubles (6+6)", gen: genDoubles },
-  { key: "m_add20", group: "Growing Math (Age 6-8)", label: "Add & Sub to 20", gen: genAddSub20 },
-  ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
-    key: `m_x${n}`,
-    group: "Times Tables Mastery",
-    label: `${n}× Table`,
-    gen: () => genTimesTable(n),
-  })),
-  { key: "m_xmix", group: "Times Tables Mastery", label: "Mixed 2×–10×", gen: genTimesMixed },
-];
 
 function randInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-function genMake10() {
-  const target = Math.random() < 0.4 ? 5 : 10;
-  const a = randInt(0, target);
-  const ans = target - a;
-  return { prompt: `${a} + ? = ${target}`, answer: ans, explain: `${a} + ${ans} = ${target}` };
-}
+// ============================================================================
+// 1. MATH METEORS — 18 Smooth Adaptive Levels (Always A + B = ?, A - B = ?, A × B = ?)
+// ============================================================================
+export const MATH_LEVELS = [
+  {
+    name: "Level 1 · Numbers 1–5 (+1)",
+    gen: () => {
+      const a = randInt(1, 5);
+      return { prompt: `${a} + 1 = ?`, answer: a + 1, explain: `${a} + 1 = ${a + 1}` };
+    },
+  },
+  {
+    name: "Level 2 · Numbers 1–5 (+1 or +2)",
+    gen: () => {
+      const a = randInt(1, 5);
+      const b = randInt(1, 2);
+      return { prompt: `${a} + ${b} = ?`, answer: a + b, explain: `${a} + ${b} = ${a + b}` };
+    },
+  },
+  {
+    name: "Level 3 · Adding 1 to 5",
+    gen: () => {
+      const a = randInt(1, 5);
+      const b = randInt(1, 5);
+      return { prompt: `${a} + ${b} = ?`, answer: a + b, explain: `${a} + ${b} = ${a + b}` };
+    },
+  },
+  {
+    name: "Level 4 · Adding up to 8",
+    gen: () => {
+      const a = randInt(2, 8);
+      const b = randInt(1, 5);
+      return { prompt: `${a} + ${b} = ?`, answer: a + b, explain: `${a} + ${b} = ${a + b}` };
+    },
+  },
+  {
+    name: "Level 5 · Adding up to 10",
+    gen: () => {
+      const a = randInt(2, 10);
+      const b = randInt(1, 10);
+      return { prompt: `${a} + ${b} = ?`, answer: a + b, explain: `${a} + ${b} = ${a + b}` };
+    },
+  },
+  {
+    name: "Level 6 · Subtract within 5",
+    gen: () => {
+      const a = randInt(2, 5);
+      const b = randInt(1, a);
+      return { prompt: `${a} - ${b} = ?`, answer: a - b, explain: `${a} - ${b} = ${a - b}` };
+    },
+  },
+  {
+    name: "Level 7 · Subtract within 10",
+    gen: () => {
+      const a = randInt(4, 10);
+      const b = randInt(1, a);
+      return { prompt: `${a} - ${b} = ?`, answer: a - b, explain: `${a} - ${b} = ${a - b}` };
+    },
+  },
+  {
+    name: "Level 8 · Doubles & Facts to 20",
+    gen: () => {
+      if (Math.random() < 0.5) {
+        const a = randInt(2, 10);
+        return { prompt: `${a} + ${a} = ?`, answer: a * 2, explain: `${a} + ${a} = ${a * 2}` };
+      }
+      const a = randInt(6, 15);
+      const b = randInt(2, 8);
+      if (Math.random() < 0.5) {
+        return { prompt: `${a} + ${b} = ?`, answer: a + b, explain: `${a} + ${b} = ${a + b}` };
+      }
+      return { prompt: `${a} - ${b} = ?`, answer: a - b, explain: `${a} - ${b} = ${a - b}` };
+    },
+  },
+  ...[2, 5, 10, 3, 4, 6, 7, 8, 9].map((n, idx) => ({
+    name: `Level ${9 + idx} · ${n}× Times Table`,
+    gen: () => {
+      const b = randInt(1, 10);
+      const flip = Math.random() < 0.3;
+      const prompt = flip ? `${b} × ${n} = ?` : `${n} × ${b} = ?`;
+      return { prompt, answer: n * b, explain: `${n} × ${b} = ${n * b}` };
+    },
+  })),
+  {
+    name: "Level 18 · Master Times Tables (2×–10×)",
+    gen: () => {
+      const a = randInt(2, 10);
+      const b = randInt(2, 10);
+      return { prompt: `${a} × ${b} = ?`, answer: a * b, explain: `${a} × ${b} = ${a * b}` };
+    },
+  },
+];
 
-function genPlus12() {
-  const a = randInt(1, 9);
-  const b = Math.random() < 0.5 ? 1 : 2;
-  return { prompt: `${a} + ${b} = ?`, answer: a + b, explain: `${a} + ${b} = ${a + b}` };
-}
-
-function genAdd10() {
-  const a = randInt(1, 7);
-  const b = randInt(1, 10 - a);
-  return { prompt: `${a} + ${b} = ?`, answer: a + b, explain: `${a} + ${b} = ${a + b}` };
-}
-
-function genSub10() {
-  const a = randInt(3, 10);
-  const b = randInt(1, a);
-  return { prompt: `${a} - ${b} = ?`, answer: a - b, explain: `${a} - ${b} = ${a - b}` };
-}
-
-function genDoubles() {
-  const a = randInt(1, 10);
-  return { prompt: `${a} + ${a} = ?`, answer: a * 2, explain: `${a} + ${a} = ${a * 2}` };
-}
-
-function genAddSub20() {
-  if (Math.random() < 0.55) {
-    const a = randInt(4, 12);
-    const b = randInt(2, 20 - a);
-    return { prompt: `${a} + ${b} = ?`, answer: a + b, explain: `${a} + ${b} = ${a + b}` };
-  } else {
-    const a = randInt(8, 20);
-    const b = randInt(2, Math.min(10, a));
-    return { prompt: `${a} - ${b} = ?`, answer: a - b, explain: `${a} - ${b} = ${a - b}` };
-  }
-}
-
-function genTimesTable(n) {
-  const b = randInt(1, 10);
-  const flip = Math.random() < 0.35;
-  const prompt = flip ? `${b} × ${n} = ?` : `${n} × ${b} = ?`;
-  return { prompt, answer: n * b, explain: `${n} × ${b} = ${n * b}` };
-}
-
-function genTimesMixed() {
-  const a = randInt(2, 10);
-  const b = randInt(2, 10);
-  return { prompt: `${a} × ${b} = ?`, answer: a * b, explain: `${a} × ${b} = ${a * b}` };
-}
-
-function makeChoices(correct) {
+function makeMathChoices(correct) {
   const set = new Set([correct]);
   let guard = 0;
-  while (set.size < 4 && guard < 40) {
+  while (set.size < 4 && guard < 50) {
     guard++;
-    const delta = randInt(-6, 6);
+    const spread = correct <= 8 ? 3 : 6;
+    const delta = randInt(-spread, spread);
     const cand = correct + (delta === 0 ? 1 : delta);
     if (cand >= 0) set.add(cand);
   }
@@ -161,105 +178,124 @@ function makeChoices(correct) {
 }
 
 // ============================================================================
-// 2. SPELL-A-SAURUS WORD PACKS (Focused Phonics & Spelling Lists!)
+// 2. SPELL-A-SAURUS — 136 Words Across 10 Smooth Adaptive Levels!
 // ============================================================================
-export const SPELL_PACKS = [
+export const SPELL_LEVELS = [
   {
-    key: "s_short_a",
-    group: "Early Readers (Age 5+)",
-    label: "Short A Words",
+    name: "Level 1 · Short A Words",
     words: [
       { w: "CAT", icon: "🐱" }, { w: "HAT", icon: "🎩" }, { w: "BAT", icon: "🦇" },
-      { w: "MAP", icon: "🗺️" }, { w: "PAN", icon: "🍳" }, { w: "JAM", icon: "🍓" },
-      { w: "FAN", icon: "🌀" }, { w: "BAG", icon: "🎒" },
+      { w: "MAT", icon: "🧘" }, { w: "SAT", icon: "🪑" }, { w: "RAT", icon: "🐀" },
+      { w: "MAP", icon: "🗺️" }, { w: "CAP", icon: "🧢" }, { w: "PAN", icon: "🍳" },
+      { w: "FAN", icon: "🌀" }, { w: "BAG", icon: "🎒" }, { w: "JAM", icon: "🍓" },
     ],
   },
   {
-    key: "s_short_ei",
-    group: "Early Readers (Age 5+)",
-    label: "Short E & I Words",
+    name: "Level 2 · Short E & I Words",
     words: [
       { w: "BED", icon: "🛏️" }, { w: "RED", icon: "🔴" }, { w: "PEN", icon: "🖊️" },
-      { w: "PIG", icon: "🐷" }, { w: "BIG", icon: "🐘" }, { w: "SIT", icon: "🪑" },
-      { w: "FIN", icon: "🦈" }, { w: "WIN", icon: "🏆" },
+      { w: "HEN", icon: "🐔" }, { w: "NET", icon: "🥅" }, { w: "PET", icon: "🐶" },
+      { w: "PIG", icon: "🐷" }, { w: "BIG", icon: "🐘" }, { w: "DIG", icon: "⛏️" },
+      { w: "FIN", icon: "🦈" }, { w: "PIN", icon: "📌" }, { w: "SIT", icon: "🪑" },
+      { w: "WIN", icon: "🏆" }, { w: "WEB", icon: "🕸️" },
     ],
   },
   {
-    key: "s_short_ou",
-    group: "Early Readers (Age 5+)",
-    label: "Short O & U Words",
+    name: "Level 3 · Short O & U Words",
     words: [
-      { w: "DOG", icon: "🐶" }, { w: "LOG", icon: "🪵" }, { w: "HOT", icon: "🔥" },
-      { w: "SUN", icon: "☀️" }, { w: "BUG", icon: "🐞" }, { w: "CUP", icon: "🥤" },
-      { w: "RUN", icon: "🏃" }, { w: "HUG", icon: "🤗" },
+      { w: "DOG", icon: "🐶" }, { w: "LOG", icon: "🪵" }, { w: "HOG", icon: "🐗" },
+      { w: "HOT", icon: "🔥" }, { w: "POT", icon: "🍲" }, { w: "TOP", icon: "🔝" },
+      { w: "MOP", icon: "🧹" }, { w: "FOX", icon: "🦊" }, { w: "BOX", icon: "📦" },
+      { w: "SUN", icon: "☀️" }, { w: "RUN", icon: "🏃" }, { w: "FUN", icon: "🎉" },
+      { w: "CUP", icon: "🥤" }, { w: "HUG", icon: "🤗" }, { w: "BUG", icon: "🐞" },
     ],
   },
   {
-    key: "s_sight1",
-    group: "Early Readers (Age 5+)",
-    label: "Sight Words",
+    name: "Level 4 · Sight & Everyday Words",
     words: [
       { w: "THE", icon: "⭐" }, { w: "AND", icon: "➕" }, { w: "YOU", icon: "👉" },
-      { w: "SEE", icon: "👀" }, { w: "CAN", icon: "💪" }, { w: "PLAY", icon: "🎮" },
-      { w: "JUMP", icon: "🦘" }, { w: "LIKE", icon: "❤️" },
+      { w: "SEE", icon: "👀" }, { w: "CAN", icon: "💪" }, { w: "MOM", icon: "🦋" },
+      { w: "DAD", icon: "🦁" }, { w: "PLAY", icon: "🎮" }, { w: "JUMP", icon: "🦘" },
+      { w: "LIKE", icon: "❤️" }, { w: "LOVE", icon: "💖" }, { w: "STAR", icon: "🌟" },
+      { w: "FISH", icon: "🐟" }, { w: "GOOD", icon: "👍" },
     ],
   },
   {
-    key: "s_silente",
-    group: "Growing Spellers (Age 7-8)",
-    label: "Magic Silent-E",
+    name: "Level 5 · 4-Letter Fun Words",
     words: [
-      { w: "CAKE", icon: "🎂" }, { w: "BIKE", icon: "🚲" }, { w: "HOME", icon: "🏠" },
-      { w: "TIME", icon: "⏰" }, { w: "SMILE", icon: "😊" }, { w: "BRAVE", icon: "🦁" },
-      { w: "FLAME", icon: "🔥" }, { w: "WHALE", icon: "🐋" },
+      { w: "FROG", icon: "🐸" }, { w: "CRAB", icon: "🦀" }, { w: "DUCK", icon: "🦆" },
+      { w: "BEAR", icon: "🐻" }, { w: "LION", icon: "🦁" }, { w: "BIRD", icon: "🐦" },
+      { w: "BOAT", icon: "⛵" }, { w: "SHIP", icon: "🚢" }, { w: "DRUM", icon: "🥁" },
+      { w: "FLAG", icon: "🚩" }, { w: "GIFT", icon: "🎁" }, { w: "HAND", icon: "✋" },
+      { w: "MILK", icon: "🥛" }, { w: "SNOW", icon: "❄️" },
     ],
   },
   {
-    key: "s_vowels",
-    group: "Growing Spellers (Age 7-8)",
-    label: "Vowel Teams (EE/EA/OO)",
+    name: "Level 6 · Magic Silent-E Words",
     words: [
-      { w: "TREE", icon: "🌳" }, { w: "MOON", icon: "🌙" }, { w: "BOOK", icon: "📖" },
-      { w: "BEACH", icon: "🏖️" }, { w: "DREAM", icon: "💭" }, { w: "SWEET", icon: "🍬" },
-      { w: "SLEEP", icon: "😴" }, { w: "GREEN", icon: "💚" },
+      { w: "CAKE", icon: "🎂" }, { w: "BAKE", icon: "🧁" }, { w: "LAKE", icon: "🏞️" },
+      { w: "BIKE", icon: "🚲" }, { w: "KITE", icon: "🪁" }, { w: "HOME", icon: "🏠" },
+      { w: "BONE", icon: "🦴" }, { w: "TIME", icon: "⏰" }, { w: "LINE", icon: "📏" },
+      { w: "SMILE", icon: "😊" }, { w: "BRAVE", icon: "🛡️" }, { w: "FLAME", icon: "🔥" },
+      { w: "WHALE", icon: "🐋" }, { w: "SNAKE", icon: "🐍" },
     ],
   },
   {
-    key: "s_nature",
-    group: "Growing Spellers (Age 7-8)",
-    label: "Animals & Nature",
+    name: "Level 7 · Vowel Teams (EE/EA/OO)",
     words: [
-      { w: "TIGER", icon: "🐯" }, { w: "PANDA", icon: "🐼" }, { w: "RIVER", icon: "🏞️" },
-      { w: "CLOUD", icon: "☁️" }, { w: "EARTH", icon: "🌍" }, { w: "PLANT", icon: "🪴" },
-      { w: "OCEAN", icon: "🌊" }, { w: "SHARK", icon: "🦈" },
+      { w: "TREE", icon: "🌳" }, { w: "BEE", icon: "🐝" }, { w: "FREE", icon: "🕊️" },
+      { w: "GREEN", icon: "💚" }, { w: "SLEEP", icon: "😴" }, { w: "SWEET", icon: "🍬" },
+      { w: "MOON", icon: "🌙" }, { w: "BOOK", icon: "📖" }, { w: "COOK", icon: "👨‍🍳" },
+      { w: "FOOT", icon: "🦶" }, { w: "BEACH", icon: "🏖️" }, { w: "PEACH", icon: "🍑" },
+      { w: "DREAM", icon: "💭" }, { w: "TEAM", icon: "🤝" },
     ],
   },
   {
-    key: "s_challenge",
-    group: "Growing Spellers (Age 7-8)",
-    label: "Space & Hero Words",
+    name: "Level 8 · Animals & Nature",
+    words: [
+      { w: "TIGER", icon: "🐯" }, { w: "PANDA", icon: "🐼" }, { w: "ZEBRA", icon: "🦓" },
+      { w: "HORSE", icon: "🐴" }, { w: "SHARK", icon: "🦈" }, { w: "EAGLE", icon: "🦅" },
+      { w: "RIVER", icon: "🏞️" }, { w: "CLOUD", icon: "☁️" }, { w: "EARTH", icon: "🌍" },
+      { w: "PLANT", icon: "🪴" }, { w: "OCEAN", icon: "🌊" }, { w: "GRASS", icon: "🌿" },
+      { w: "APPLE", icon: "🍎" }, { w: "WATER", icon: "💧" },
+    ],
+  },
+  {
+    name: "Level 9 · Space & Adventure",
     words: [
       { w: "FRIEND", icon: "🤝" }, { w: "SCHOOL", icon: "🏫" }, { w: "PLANET", icon: "🪐" },
-      { w: "ROCKET", icon: "🚀" }, { w: "DRAGON", icon: "🐉" }, { w: "WONDER", icon: "✨" },
-      { w: "BRIGHT", icon: "🌟" }, { w: "GALAXY", icon: "🌌" },
+      { w: "ROCKET", icon: "🚀" }, { w: "DRAGON", icon: "🐉" }, { w: "CASTLE", icon: "🏰" },
+      { w: "WONDER", icon: "✨" }, { w: "BRIGHT", icon: "🌟" }, { w: "GALAXY", icon: "🌌" },
+      { w: "GARDEN", icon: "🌻" }, { w: "ISLAND", icon: "🏝️" }, { w: "JUNGLE", icon: "🌴" },
+      { w: "MONKEY", icon: "🐒" }, { w: "TURTLE", icon: "🐢" },
+    ],
+  },
+  {
+    name: "Level 10 · Master Speller",
+    words: [
+      { w: "UNICORN", icon: "🦄" }, { w: "RAINBOW", icon: "🌈" }, { w: "DOLPHIN", icon: "🐬" },
+      { w: "PENGUIN", icon: "🐧" }, { w: "VOLCANO", icon: "🌋" }, { w: "DIAMOND", icon: "💎" },
+      { w: "MONSTER", icon: "👾" }, { w: "CAPTAIN", icon: "👩‍✈️" }, { w: "CRYSTAL", icon: "🔮" },
+      { w: "JOURNEY", icon: "🧭" }, { w: "MYSTERY", icon: "🔍" }, { w: "SCIENCE", icon: "🔬" },
     ],
   },
 ];
 
 // ============================================================================
-// 3. NUMBER HOP PACKS (Focused Skip-Counting & Fact Fluency!)
+// 3. NUMBER HOP — 11 Smooth Adaptive Skip-Counting Levels
 // ============================================================================
-export const HOP_PACKS = [
-  { key: "h_1", group: "Early Counting (Age 5+)", label: "Count by 1s", step: 1 },
-  { key: "h_2", group: "Early Counting (Age 5+)", label: "Count by 2s", step: 2 },
-  { key: "h_5", group: "Early Counting (Age 5+)", label: "Count by 5s", step: 5 },
-  { key: "h_10", group: "Early Counting (Age 5+)", label: "Count by 10s", step: 10 },
-  { key: "h_3", group: "Times-Table Skip Counting", label: "Skip by 3s", step: 3 },
-  { key: "h_4", group: "Times-Table Skip Counting", label: "Skip by 4s", step: 4 },
-  { key: "h_6", group: "Times-Table Skip Counting", label: "Skip by 6s", step: 6 },
-  { key: "h_7", group: "Times-Table Skip Counting", label: "Skip by 7s", step: 7 },
-  { key: "h_8", group: "Times-Table Skip Counting", label: "Skip by 8s", step: 8 },
-  { key: "h_9", group: "Times-Table Skip Counting", label: "Skip by 9s", step: 9 },
+export const HOP_LEVELS = [
+  { name: "Level 1 · Count by 1s (1–5)", step: 1, minStart: 1, maxStart: 2 },
+  { name: "Level 2 · Count by 1s (to 20)", step: 1, minStart: 3, maxStart: 15 },
+  { name: "Level 3 · Count by 2s", step: 2, minStart: 1, maxStart: 7 },
+  { name: "Level 4 · Count by 5s", step: 5, minStart: 1, maxStart: 7 },
+  { name: "Level 5 · Count by 10s", step: 10, minStart: 1, maxStart: 7 },
+  { name: "Level 6 · Skip by 3s", step: 3, minStart: 1, maxStart: 7 },
+  { name: "Level 7 · Skip by 4s", step: 4, minStart: 1, maxStart: 7 },
+  { name: "Level 8 · Skip by 6s", step: 6, minStart: 1, maxStart: 7 },
+  { name: "Level 9 · Skip by 7s", step: 7, minStart: 1, maxStart: 7 },
+  { name: "Level 10 · Skip by 8s", step: 8, minStart: 1, maxStart: 7 },
+  { name: "Level 11 · Skip by 9s", step: 9, minStart: 1, maxStart: 7 },
 ];
 
 export function speakWord(word) {
@@ -274,7 +310,7 @@ export function speakWord(word) {
 }
 
 // ============================================================================
-// EDUCATIONAL ARCADE CONTROLLER (Renders crisp animated scenes + interactive UI)
+// ADAPTIVE EDUCATIONAL ARCADE CONTROLLER
 // ============================================================================
 export class EduArcade {
   constructor(containerEl, playSfx, onProfileUpdated) {
@@ -287,7 +323,6 @@ export class EduArcade {
     this.particles = [];
     this.animTime = 0;
 
-    // Active round state
     this.mathState = null;
     this.spellState = null;
     this.hopState = null;
@@ -312,15 +347,15 @@ export class EduArcade {
     this.stop();
     this.activeGame = which;
     this.particles = [];
-    if (which === "math") this.renderPackPicker("math", "☄️ MATH METEORS", "Pick ONE focused math skill to practice until mastered!", MATH_PACKS);
-    if (which === "spell") this.renderPackPicker("spell", "🦕 SPELL-A-SAURUS", "Pick ONE word list — listen, spell, and feed the dino!", SPELL_PACKS);
-    if (which === "hop") this.renderPackPicker("hop", "🐸 NUMBER HOP", "Pick ONE skip-counting track and leap across the pond!", HOP_PACKS);
+    if (which === "math") this.startMathGame();
+    if (which === "spell") this.startSpellGame();
+    if (which === "hop") this.startHopGame();
   }
 
   handleKeyDown(e) {
     if (!this.activeGame) return false;
 
-    if (this.activeGame === "math" && this.mathState && !this.mathState.done) {
+    if (this.activeGame === "math" && this.mathState) {
       if (e.key >= "0" && e.key <= "9") {
         if (this.mathState.typed.length < 3) {
           this.mathState.typed += e.key;
@@ -339,108 +374,83 @@ export class EduArcade {
       }
     }
 
-    if (this.activeGame === "spell" && this.spellState && !this.spellState.done) {
+    if (this.activeGame === "spell" && this.spellState) {
       if (/^[a-zA-Z]$/.test(e.key)) {
         this.submitSpellLetter(e.key.toUpperCase());
         return true;
       }
       if (e.key === " ") {
         e.preventDefault();
-        speakWord(this.spellState.current.w);
+        if (this.spellState.current) speakWord(this.spellState.current.w);
         return true;
       }
     }
 
-    if (this.activeGame === "hop" && this.hopState && !this.hopState.done) {
-      if (e.key === "1" || e.key === "ArrowLeft") { this.submitHopChoice(0); return true; }
-      if (e.key === "2" || e.key === "ArrowUp") { this.submitHopChoice(1); return true; }
-      if (e.key === "3" || e.key === "ArrowRight") { this.submitHopChoice(2); return true; }
+    if (this.activeGame === "hop" && this.hopState) {
+      if (e.key === "ArrowLeft") { this.submitHopChoice(0); return true; }
+      if (e.key === "ArrowUp") { this.submitHopChoice(1); return true; }
+      if (e.key === "ArrowRight") { this.submitHopChoice(2); return true; }
     }
 
     return false;
   }
 
   // --------------------------------------------------------------------------
-  // SHARED PACK PICKER WITH MASTERY BADGES
+  // GAME 1: MATH METEORS (Wide Varied Space Scene + Auto Adaptive Levels!)
   // --------------------------------------------------------------------------
-  renderPackPicker(kind, title, subtitle, packs) {
-    const groups = [];
-    for (const p of packs) {
-      let g = groups.find((x) => x.name === p.group);
-      if (!g) {
-        g = { name: p.group, items: [] };
-        groups.push(g);
-      }
-      g.items.push(p);
-    }
+  startMathGame() {
+    const lvl = this.profile?.mathLevel || 1;
+    const goal = 8;
+    // Generate varied parallax stars & background planets
+    const stars = Array.from({ length: 65 }, () => ({
+      x: Math.random() * 760,
+      y: Math.random() * 360,
+      r: Math.random() < 0.25 ? 2.5 : 1.4,
+      spd: 6 + Math.random() * 24,
+      col: ["#ffffff", "#a8c7ff", "#ffe999", "#ffb8eb"][randInt(0, 3)],
+    }));
 
-    const htmlGroups = groups
-      .map((g) => {
-        const btns = g.items
-          .map((p) => {
-            const m = this.profile?.mastered?.[p.key];
-            const badge = m?.mastered
-              ? `<span class="m-badge">★ MASTERED</span>`
-              : `<span class="m-badge dim">PLAY</span>`;
-            return `<button class="pack-btn ${m?.mastered ? "mastered" : ""}" data-key="${p.key}">
-              <span class="pack-label">${p.label}</span>
-              ${badge}
-            </button>`;
-          })
-          .join("");
-        return `<div class="pack-group"><div class="pack-group-title">${g.name}</div><div class="pack-grid">${btns}</div></div>`;
-      })
-      .join("");
-
-    this.root.innerHTML = `
-      <div class="edu-picker">
-        <div class="edu-title">${title}</div>
-        <div class="edu-sub">${subtitle}</div>
-        ${htmlGroups}
-      </div>
-    `;
-
-    this.root.querySelectorAll(".pack-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const key = btn.dataset.key;
-        const pack = packs.find((p) => p.key === key);
-        if (kind === "math") this.startMathPack(pack);
-        if (kind === "spell") this.startSpellPack(pack);
-        if (kind === "hop") this.startHopPack(pack);
-      });
-    });
-  }
-
-  // --------------------------------------------------------------------------
-  // GAME 1: MATH METEORS
-  // --------------------------------------------------------------------------
-  startMathPack(pack) {
-    const goal = 10;
     this.mathState = {
-      pack,
+      level: lvl,
       goal,
-      correct: 0,
+      progress: 0,
       streak: 0,
+      wrongStreak: 0,
       retryQueue: [],
       current: null,
       choices: [],
       typed: "",
-      meteorY: 45,
+      // Dynamic varied meteor position, velocity, style!
+      meteorX: 380,
+      meteorY: 60,
+      meteorVx: 0.4,
+      meteorStyle: 0,
+      meteorAngle: 0,
+      // Rocket smoothly flies to track the meteor!
+      rocketX: 380,
       laserFlash: 0,
-      feedback: "",
-      feedbackColor: "#4ff5a5",
-      done: false,
+      laserTargetX: 380,
+      laserTargetY: 120,
+      shockwave: 0,
+      shockX: 380,
+      shockY: 120,
+      shootingStar: { x: -40, y: 40, vx: 7, vy: 2.2, active: false },
+      stars,
+      locked: false,
     };
 
     this.root.innerHTML = `
       <div class="edu-stage">
         <div class="edu-topbar">
-          <button class="edu-back" id="eduBack">◀ Packs</button>
-          <div class="edu-pack-name">☄️ ${pack.label}</div>
+          <div class="lvl-controls">
+            <button class="lvl-nudge" id="mathLvlDown" title="Easier level">−</button>
+            <div class="edu-pack-name" id="mathLvlName">☄️ ${MATH_LEVELS[lvl - 1].name}</div>
+            <button class="lvl-nudge" id="mathLvlUp" title="Harder level">+</button>
+          </div>
           <div class="edu-progress" id="mathProg">0 / ${goal} ★</div>
         </div>
-        <canvas id="eduCanvas" width="640" height="270"></canvas>
-        <div class="edu-feedback" id="mathFeedback">Type the answer + Enter, OR tap a shield cannon!</div>
+        <canvas id="eduCanvas" width="760" height="360"></canvas>
+        <div class="edu-feedback" id="mathFeedback">Blast the meteor! Type the answer + Enter, or tap a shield cannon!</div>
         <div class="math-typed-row">
           <span class="typed-box" id="mathTyped">?</span>
         </div>
@@ -448,34 +458,58 @@ export class EduArcade {
       </div>
     `;
 
-    this.root.querySelector("#eduBack").addEventListener("click", () => this.openGame("math"));
+    this.root.querySelector("#mathLvlDown").addEventListener("click", () => this.nudgeMathLevel(-1));
+    this.root.querySelector("#mathLvlUp").addEventListener("click", () => this.nudgeMathLevel(1));
+
     this.nextMathQuestion();
     this.startLoop(() => this.drawMathCanvas());
+  }
+
+  nudgeMathLevel(delta) {
+    const s = this.mathState;
+    if (!s) return;
+    const next = Math.max(1, Math.min(MATH_LEVELS.length, s.level + delta));
+    if (next === s.level) return;
+    s.level = next;
+    s.progress = 0;
+    s.wrongStreak = 0;
+    s.retryQueue = [];
+    this.profile.mathLevel = next;
+    saveProfile(this.profile);
+    this.updateMathHeader();
+    this.nextMathQuestion();
+  }
+
+  updateMathHeader() {
+    const s = this.mathState;
+    if (!s) return;
+    const nm = this.root.querySelector("#mathLvlName");
+    const pr = this.root.querySelector("#mathProg");
+    if (nm) nm.textContent = `☄️ ${MATH_LEVELS[s.level - 1].name}`;
+    if (pr) pr.textContent = `${s.progress} / ${s.goal} ★`;
   }
 
   nextMathQuestion() {
     const s = this.mathState;
     if (!s) return;
-    if (s.correct >= s.goal) {
-      s.done = true;
-      this.playSfx(7);
-      recordMastery(this.profile, s.pack.key, 10, true);
-      this.onProfileUpdated();
-      this.showRoundComplete("math", s.pack.label, `You blasted all ${s.goal} meteors!`, () => this.startMathPack(s.pack));
-      return;
-    }
+    s.locked = false;
 
-    if (s.retryQueue.length > 0 && Math.random() < 0.6) {
+    const lvlDef = MATH_LEVELS[s.level - 1];
+    if (s.retryQueue.length > 0 && Math.random() < 0.65) {
       s.current = s.retryQueue.shift();
     } else {
-      s.current = s.pack.gen();
+      s.current = lvlDef.gen();
     }
-    s.choices = makeChoices(s.current.answer);
+    s.choices = makeMathChoices(s.current.answer);
     s.typed = "";
-    s.meteorY = 48;
 
-    const prog = this.root.querySelector("#mathProg");
-    if (prog) prog.textContent = `${s.correct} / ${s.goal} ★`;
+    // Varied meteor spawn across the wide starry sky!
+    s.meteorX = randInt(130, 630);
+    s.meteorY = randInt(56, 86);
+    s.meteorVx = (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.45);
+    s.meteorStyle = randInt(0, 3); // 0: Fiery Rock, 1: Ice Crystal, 2: Cosmic Nebula, 3: Golden Star
+
+    this.updateMathHeader();
     this.updateMathTyped();
 
     const row = this.root.querySelector("#mathChoices");
@@ -491,44 +525,94 @@ export class EduArcade {
 
   updateMathTyped() {
     const el = this.root.querySelector("#mathTyped");
-    if (el && this.mathState) {
-      el.textContent = this.mathState.typed || "?";
-    }
+    if (el && this.mathState) el.textContent = this.mathState.typed || "?";
   }
 
   submitMathAnswer(val) {
     const s = this.mathState;
-    if (!s || s.done) return;
+    if (!s || s.locked) return;
     const fb = this.root.querySelector("#mathFeedback");
 
     if (val === s.current.answer) {
-      s.correct += 1;
+      s.locked = true;
+      s.progress += 1;
       s.streak += 1;
-      s.laserFlash = 0.28;
-      this.spawnConfetti(320, s.meteorY, 22);
-      this.playSfx(s.streak >= 3 ? 12 : 4);
-      recordMastery(this.profile, s.pack.key, 1, false);
-      this.onProfileUpdated();
-      if (fb) {
-        fb.style.color = "#4ff5a5";
-        fb.textContent = s.streak >= 3 ? `🔥 AWESOME! ${s.current.explain} (Streak ${s.streak}!)` : `★ YES! ${s.current.explain}!`;
+      s.wrongStreak = 0;
+      s.laserFlash = 0.32;
+      s.laserTargetX = s.meteorX;
+      s.laserTargetY = s.meteorY;
+      s.shockwave = 1.0;
+      s.shockX = s.meteorX;
+      s.shockY = s.meteorY;
+
+      this.spawnConfetti(s.meteorX, s.meteorY, 26);
+      this.profile.stars += 1;
+
+      if (s.progress >= s.goal) {
+        this.playSfx(7);
+        this.profile.stars += 5;
+        if (s.level < MATH_LEVELS.length) {
+          s.level += 1;
+          this.profile.mathLevel = s.level;
+          s.progress = 0;
+          s.retryQueue = [];
+          this.spawnConfetti(380, 160, 42);
+          if (fb) {
+            fb.style.color = "#ffde42";
+            fb.textContent = `🎉 LEVEL UP! Welcome to ${MATH_LEVELS[s.level - 1].name}! (+5 Bonus ★)`;
+          }
+        } else {
+          s.progress = 0;
+          if (fb) {
+            fb.style.color = "#ffde42";
+            fb.textContent = `🏆 MASTER ROUND COMPLETE! (+5 Bonus ★)`;
+          }
+        }
+        saveProfile(this.profile);
+        this.onProfileUpdated();
+        setTimeout(() => { if (this.mathState === s) this.nextMathQuestion(); }, 1350);
+      } else {
+        this.playSfx(s.streak >= 3 ? 12 : 4);
+        saveProfile(this.profile);
+        this.onProfileUpdated();
+        if (fb) {
+          fb.style.color = "#4ff5a5";
+          fb.textContent = s.streak >= 3
+            ? `🔥 SUPER! ${s.current.explain} (Streak ${s.streak}!)`
+            : `★ YES! ${s.current.explain}!`;
+        }
+        setTimeout(() => { if (this.mathState === s) this.nextMathQuestion(); }, 420);
       }
-      setTimeout(() => {
-        if (this.mathState === s) this.nextMathQuestion();
-      }, 360);
     } else {
+      s.locked = true;
       s.streak = 0;
+      s.wrongStreak += 1;
       s.typed = "";
       this.updateMathTyped();
       s.retryQueue.push(s.current);
       this.playSfx(6);
-      if (fb) {
-        fb.style.color = "#ffde42";
-        fb.textContent = `Good try! Remember: ${s.current.explain} — let's try it again soon!`;
+
+      // Adaptive step-down if 3 misses in a row!
+      if (s.wrongStreak >= 3 && s.level > 1) {
+        s.level -= 1;
+        s.progress = 0;
+        s.wrongStreak = 0;
+        s.retryQueue = [];
+        this.profile.mathLevel = s.level;
+        saveProfile(this.profile);
+        this.updateMathHeader();
+        if (fb) {
+          fb.style.color = "#4fe8ff";
+          fb.textContent = `${s.current.explain} · Let's warm up on ${MATH_LEVELS[s.level - 1].name} — you've got this!`;
+        }
+        setTimeout(() => { if (this.mathState === s) this.nextMathQuestion(); }, 1800);
+      } else {
+        if (fb) {
+          fb.style.color = "#ffde42";
+          fb.textContent = `Good try! ${s.current.explain} — we'll try that one again soon!`;
+        }
+        setTimeout(() => { if (this.mathState === s) this.nextMathQuestion(); }, 1450);
       }
-      setTimeout(() => {
-        if (this.mathState === s) this.nextMathQuestion();
-      }, 1450);
     }
   }
 
@@ -539,90 +623,209 @@ export class EduArcade {
     const ctx = canvas.getContext("2d");
     const W = canvas.width, H = canvas.height;
 
-    // Deep starry space
-    ctx.fillStyle = "#0a0e24";
+    // Varied scenic space sky per level tier!
+    const palettes = [
+      ["#080d26", "#162052"], // Deep Cosmos
+      ["#150a2e", "#2d1452"], // Purple Nebula
+      ["#071c2c", "#103a4f"], // Aurora Teal
+      ["#1f0e1e", "#3d1b36"], // Sunset Galaxy
+    ];
+    const pal = palettes[(s.level - 1) % palettes.length];
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, pal[0]);
+    bg.addColorStop(1, pal[1]);
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 40; i++) {
-      const sx = (i * 97 + this.animTime * 10) % W;
-      const sy = (i * 53 + this.animTime * (12 + (i % 3) * 8)) % H;
-      ctx.fillStyle = i % 2 ? "#7a90d8" : "#ffffff";
-      ctx.fillRect(sx, sy, 2, 2);
+
+    // Soft glowing background nebula clouds
+    ctx.fillStyle = "rgba(110, 80, 255, 0.12)";
+    ctx.beginPath();
+    ctx.arc(160 + Math.sin(this.animTime * 0.4) * 30, 110, 110, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(45, 220, 255, 0.09)";
+    ctx.beginPath();
+    ctx.arc(600 + Math.cos(this.animTime * 0.35) * 30, 160, 125, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Background Ringed Planet (Saturn!) & Moon for rich visual variety
+    ctx.fillStyle = "rgba(255, 195, 95, 0.32)";
+    ctx.beginPath();
+    ctx.arc(645, 78, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 225, 150, 0.42)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(645, 78, 52, 11, -0.25, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(180, 215, 255, 0.25)";
+    ctx.beginPath();
+    ctx.arc(95, 90, 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Multi-layer twinkling starfield
+    for (const st of s.stars) {
+      st.y += st.spd * 0.016;
+      if (st.y > H) { st.y = 0; st.x = Math.random() * W; }
+      ctx.fillStyle = st.col;
+      ctx.fillRect(st.x, st.y, st.r, st.r);
     }
 
-    // Gentle meteor drift
-    if (!s.done) {
-      s.meteorY = Math.min(165, s.meteorY + 0.14);
+    // Occasional shooting star!
+    if (!s.shootingStar.active && Math.random() < 0.008) {
+      s.shootingStar = { x: randInt(0, 300), y: randInt(20, 120), vx: 8.5, vy: 2.8, active: true };
+    }
+    if (s.shootingStar.active) {
+      const ss = s.shootingStar;
+      ss.x += ss.vx;
+      ss.y += ss.vy;
+      ctx.strokeStyle = "rgba(255, 245, 190, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ss.x, ss.y);
+      ctx.lineTo(ss.x - ss.vx * 4, ss.y - ss.vy * 4);
+      ctx.stroke();
+      if (ss.x > W + 40 || ss.y > H + 40) ss.active = false;
     }
 
-    // Laser beam on hit
+    // Gentle varied meteor drift across sky
+    if (!s.locked) {
+      s.meteorX += s.meteorVx;
+      if (s.meteorX < 105 || s.meteorX > W - 105) s.meteorVx = -s.meteorVx;
+      s.meteorY = Math.min(220, s.meteorY + 0.14);
+      s.meteorAngle += 0.012;
+    }
+
+    // Rocket smoothly tracks beneath meteor
+    s.rocketX += (s.meteorX - s.rocketX) * 0.06;
+
+    // Expanding shockwave ring on blast
+    if (s.shockwave > 0) {
+      s.shockwave = Math.max(0, s.shockwave - 0.045);
+      const r = (1 - s.shockwave) * 110 + 20;
+      ctx.strokeStyle = `rgba(255, 222, 66, ${s.shockwave})`;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(s.shockX, s.shockY, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Angled Rainbow Laser from Rocket to Meteor!
     if (s.laserFlash > 0) {
       s.laserFlash -= 0.016;
       ctx.strokeStyle = "#4ff5a5";
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 10;
       ctx.beginPath();
-      ctx.moveTo(W / 2, H - 44);
-      ctx.lineTo(W / 2, s.meteorY);
+      ctx.moveTo(s.rocketX, H - 54);
+      ctx.lineTo(s.laserTargetX, s.laserTargetY);
       ctx.stroke();
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 4;
       ctx.stroke();
     }
 
-    // Glowing Math Meteor
-    if (s.current && !s.done) {
-      const mx = W / 2, my = s.meteorY;
-      ctx.fillStyle = "#ff7d3b";
+    // Draw Varied Math Meteor
+    if (s.current && !s.locked) {
+      const mx = s.meteorX, my = s.meteorY;
+      const styles = [
+        { outer: "#ff7d3b", inner: "#2c1a47", ring: "#ffde42" }, // Fiery Comet
+        { outer: "#38d9ff", inner: "#13294b", ring: "#aef4ff" }, // Ice Asteroid
+        { outer: "#d45bff", inner: "#261242", ring: "#ff9ce8" }, // Cosmic Crystal
+        { outer: "#ffcf33", inner: "#30200d", ring: "#fff1a8" }, // Golden Star
+      ];
+      const st = styles[s.meteorStyle % styles.length];
+
+      // Comet tail behind meteor
+      ctx.fillStyle = st.outer + "33";
       ctx.beginPath();
-      ctx.arc(mx, my, 46, 0, Math.PI * 2);
+      ctx.ellipse(mx - s.meteorVx * 25, my - 22, 34, 52, -s.meteorVx * 0.4, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#2b1b4a";
+
+      // Main glowing meteor body
+      ctx.fillStyle = st.outer;
       ctx.beginPath();
-      ctx.arc(mx, my, 40, 0, Math.PI * 2);
+      ctx.arc(mx, my, 54, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = st.inner;
+      ctx.beginPath();
+      ctx.arc(mx, my, 47, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = st.ring;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
       ctx.fillStyle = "#ffde42";
-      ctx.font = "bold 28px ui-monospace, monospace";
+      ctx.font = "bold 30px ui-monospace, monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(s.current.prompt, mx, my + 2);
     }
 
-    // Rocket at bottom
-    const rx = W / 2, ry = H - 32;
-    ctx.fillStyle = this.profile?.color || "#4fe8ff";
-    ctx.fillRect(rx - 22, ry - 6, 44, 14);
+    // Player's Rocket Ship (colored to their profile!)
+    const rx = s.rocketX, ry = H - 36;
+    const col = this.profile?.color || "#4fe8ff";
+    // Wings
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(rx - 28, ry + 12);
+    ctx.lineTo(rx - 10, ry - 10);
+    ctx.lineTo(rx + 10, ry - 10);
+    ctx.lineTo(rx + 28, ry + 12);
+    ctx.closePath();
+    ctx.fill();
+    // Hull
     ctx.fillStyle = "#eef4ff";
-    ctx.fillRect(rx - 10, ry - 22, 20, 26);
-    ctx.fillStyle = "#ff9933";
-    ctx.fillRect(rx - 6, ry + 8, 12, 8 + Math.sin(this.animTime * 20) * 3);
+    ctx.fillRect(rx - 11, ry - 26, 22, 34);
+    ctx.beginPath();
+    ctx.moveTo(rx - 11, ry - 26);
+    ctx.lineTo(rx, ry - 40);
+    ctx.lineTo(rx + 11, ry - 26);
+    ctx.closePath();
+    ctx.fill();
+    // Cockpit window with player's avatar!
+    ctx.fillStyle = "#192d6b";
+    ctx.beginPath();
+    ctx.arc(rx, ry - 11, 8, 0, Math.PI * 2);
+    ctx.fill();
+    // Animated flame
+    const fl = 10 + Math.sin(this.animTime * 24) * 5;
+    ctx.fillStyle = "#ff7722";
+    ctx.fillRect(rx - 7, ry + 8, 14, fl);
+    ctx.fillStyle = "#ffde42";
+    ctx.fillRect(rx - 3, ry + 8, 6, fl * 0.7);
 
     this.drawParticles(ctx);
   }
 
   // --------------------------------------------------------------------------
-  // GAME 2: SPELL-A-SAURUS
+  // GAME 2: SPELL-A-SAURUS (136 Words · Auto Adaptive Levels!)
   // --------------------------------------------------------------------------
-  startSpellPack(pack) {
-    const queue = [...pack.words].sort(() => Math.random() - 0.5);
+  startSpellGame() {
+    const lvl = this.profile?.spellLevel || 1;
     this.spellState = {
-      pack,
-      queue,
-      total: queue.length,
-      completed: 0,
-      current: null,
+      level: lvl,
+      goal: 6,
       progress: 0,
+      wrongStreak: 0,
+      recentWords: [],
+      current: null,
+      letterIdx: 0,
       tiles: [],
       dinoHop: 0,
-      done: false,
+      locked: false,
     };
 
     this.root.innerHTML = `
       <div class="edu-stage">
         <div class="edu-topbar">
-          <button class="edu-back" id="eduBack">◀ Word Lists</button>
-          <div class="edu-pack-name">🦕 ${pack.label}</div>
-          <div class="edu-progress" id="spellProg">0 / ${queue.length} ★</div>
+          <div class="lvl-controls">
+            <button class="lvl-nudge" id="spellLvlDown" title="Easier level">−</button>
+            <div class="edu-pack-name" id="spellLvlName">🦕 ${SPELL_LEVELS[lvl - 1].name}</div>
+            <button class="lvl-nudge" id="spellLvlUp" title="Harder level">+</button>
+          </div>
+          <div class="edu-progress" id="spellProg">0 / 6 ★</div>
         </div>
-        <canvas id="eduCanvas" width="640" height="230"></canvas>
+        <canvas id="eduCanvas" width="760" height="250"></canvas>
         <div class="spell-actions">
           <button class="speak-btn" id="hearBtn">🔊 Hear Word</button>
           <button class="hint-btn" id="hintBtn">💡 Hint</button>
@@ -633,14 +836,15 @@ export class EduArcade {
       </div>
     `;
 
-    this.root.querySelector("#eduBack").addEventListener("click", () => this.openGame("spell"));
+    this.root.querySelector("#spellLvlDown").addEventListener("click", () => this.nudgeSpellLevel(-1));
+    this.root.querySelector("#spellLvlUp").addEventListener("click", () => this.nudgeSpellLevel(1));
     this.root.querySelector("#hearBtn").addEventListener("click", () => {
       if (this.spellState?.current) speakWord(this.spellState.current.w);
     });
     this.root.querySelector("#hintBtn").addEventListener("click", () => {
-      if (this.spellState?.current && !this.spellState.done) {
-        const nextChar = this.spellState.current.w[this.spellState.progress];
-        this.submitSpellLetter(nextChar);
+      if (this.spellState?.current && !this.spellState.locked) {
+        const nextChar = this.spellState.current.w[this.spellState.letterIdx];
+        this.submitSpellLetter(nextChar, -1, true);
       }
     });
 
@@ -648,31 +852,46 @@ export class EduArcade {
     this.startLoop(() => this.drawSpellCanvas());
   }
 
+  nudgeSpellLevel(delta) {
+    const s = this.spellState;
+    if (!s) return;
+    const next = Math.max(1, Math.min(SPELL_LEVELS.length, s.level + delta));
+    if (next === s.level) return;
+    s.level = next;
+    s.progress = 0;
+    s.wrongStreak = 0;
+    s.recentWords = [];
+    this.profile.spellLevel = next;
+    saveProfile(this.profile);
+    this.nextSpellWord();
+  }
+
   nextSpellWord() {
     const s = this.spellState;
     if (!s) return;
-    if (s.queue.length === 0) {
-      s.done = true;
-      this.playSfx(7);
-      recordMastery(this.profile, s.pack.key, 10, true);
-      this.onProfileUpdated();
-      this.showRoundComplete("spell", s.pack.label, `You spelled every word in ${s.pack.label}!`, () => this.startSpellPack(s.pack));
-      return;
+    s.locked = false;
+
+    const pool = SPELL_LEVELS[s.level - 1].words;
+    let avail = pool.filter((item) => !s.recentWords.includes(item.w));
+    if (avail.length === 0) {
+      s.recentWords = [];
+      avail = pool;
     }
+    s.current = avail[randInt(0, avail.length - 1)];
+    s.recentWords.push(s.current.w);
+    s.letterIdx = 0;
 
-    s.current = s.queue.shift();
-    s.progress = 0;
-
-    // Build shuffled letter tiles (word letters + 2 friendly distractors)
+    // Shuffled letter tiles (word letters + 2 friendly distractors)
     const letters = s.current.w.split("");
     const extras = "AEIOURSTLNMPB";
-    for (let i = 0; i < 2; i++) {
-      letters.push(extras[randInt(0, extras.length - 1)]);
-    }
+    for (let i = 0; i < 2; i++) letters.push(extras[randInt(0, extras.length - 1)]);
     s.tiles = letters.sort(() => Math.random() - 0.5).map((ch, idx) => ({ ch, idx, used: false }));
 
-    const prog = this.root.querySelector("#spellProg");
-    if (prog) prog.textContent = `${s.completed} / ${s.total} ★`;
+    const nm = this.root.querySelector("#spellLvlName");
+    const pr = this.root.querySelector("#spellProg");
+    if (nm) nm.textContent = `🦕 ${SPELL_LEVELS[s.level - 1].name}`;
+    if (pr) pr.textContent = `${s.progress} / ${s.goal} ★`;
+
     this.renderSpellUI();
     speakWord(s.current.w);
   }
@@ -684,7 +903,7 @@ export class EduArcade {
     if (slots) {
       slots.innerHTML = s.current.w
         .split("")
-        .map((ch, i) => `<div class="spell-slot ${i < s.progress ? "filled" : ""}">${i < s.progress ? ch : "_"}</div>`)
+        .map((ch, i) => `<div class="spell-slot ${i < s.letterIdx ? "filled" : ""}">${i < s.letterIdx ? ch : "_"}</div>`)
         .join("");
     }
     const tilesEl = this.root.querySelector("#letterTiles");
@@ -693,52 +912,91 @@ export class EduArcade {
         .map((t) => `<button class="letter-btn ${t.used ? "used" : ""}" data-idx="${t.idx}" ${t.used ? "disabled" : ""}>${t.ch}</button>`)
         .join("");
       tilesEl.querySelectorAll(".letter-btn").forEach((b) => {
-        b.addEventListener("click", () => this.submitSpellLetter(b.textContent, Number(b.dataset.idx)));
+        b.addEventListener("click", () => this.submitSpellLetter(b.textContent, Number(b.dataset.idx), false));
       });
     }
   }
 
-  submitSpellLetter(ch, tileIdx = -1) {
+  submitSpellLetter(ch, tileIdx = -1, fromHint = false) {
     const s = this.spellState;
-    if (!s || !s.current || s.done) return;
-    const expected = s.current.w[s.progress];
+    if (!s || !s.current || s.locked) return;
+    const expected = s.current.w[s.letterIdx];
     const fb = this.root.querySelector("#spellFeedback");
 
     if (ch === expected) {
-      // Mark matching tile as used
       const tile =
         tileIdx >= 0
           ? s.tiles.find((t) => t.idx === tileIdx && !t.used)
           : s.tiles.find((t) => t.ch === ch && !t.used);
       if (tile) tile.used = true;
 
-      s.progress += 1;
+      s.letterIdx += 1;
       s.dinoHop = 1.0;
+      if (!fromHint) s.wrongStreak = 0;
       this.playSfx(4);
       this.renderSpellUI();
 
-      if (s.progress >= s.current.w.length) {
-        s.completed += 1;
-        this.spawnConfetti(320, 120, 26);
-        this.playSfx(12);
-        recordMastery(this.profile, s.pack.key, 2, false);
-        this.onProfileUpdated();
-        if (fb) {
-          fb.style.color = "#4ff5a5";
-          fb.textContent = `★ GREAT SPELLING! ${s.current.icon} ${s.current.w}!`;
+      if (s.letterIdx >= s.current.w.length) {
+        s.locked = true;
+        s.progress += 1;
+        this.profile.stars += 2;
+        this.spawnConfetti(380, 120, 28);
+
+        if (s.progress >= s.goal) {
+          this.playSfx(7);
+          this.profile.stars += 5;
+          if (s.level < SPELL_LEVELS.length) {
+            s.level += 1;
+            this.profile.spellLevel = s.level;
+            s.progress = 0;
+            s.recentWords = [];
+            if (fb) {
+              fb.style.color = "#ffde42";
+              fb.textContent = `🎉 LEVEL UP! Welcome to ${SPELL_LEVELS[s.level - 1].name}! (+5 Bonus ★)`;
+            }
+          } else {
+            s.progress = 0;
+            if (fb) {
+              fb.style.color = "#ffde42";
+              fb.textContent = `🏆 MASTER SPELLER! (+5 Bonus ★)`;
+            }
+          }
+          saveProfile(this.profile);
+          this.onProfileUpdated();
+          setTimeout(() => { if (this.spellState === s) this.nextSpellWord(); }, 1400);
+        } else {
+          this.playSfx(12);
+          saveProfile(this.profile);
+          this.onProfileUpdated();
+          if (fb) {
+            fb.style.color = "#4ff5a5";
+            fb.textContent = `★ AWESOME! ${s.current.icon} ${s.current.w}!`;
+          }
+          setTimeout(() => { if (this.spellState === s) this.nextSpellWord(); }, 950);
         }
-        setTimeout(() => {
-          if (this.spellState === s) this.nextSpellWord();
-        }, 900);
       } else if (fb) {
         fb.style.color = "#4fe8ff";
         fb.textContent = "Nice letter! Keep going!";
       }
     } else {
+      s.wrongStreak += 1;
       this.playSfx(6);
-      if (fb) {
+      if (s.wrongStreak >= 4 && s.level > 1) {
+        s.locked = true;
+        s.level -= 1;
+        s.progress = 0;
+        s.wrongStreak = 0;
+        s.recentWords = [];
+        this.profile.spellLevel = s.level;
+        saveProfile(this.profile);
+        if (fb) {
+          fb.style.color = "#4fe8ff";
+          fb.textContent = `Let's practice ${SPELL_LEVELS[s.level - 1].name} — you've got this!`;
+        }
+        setTimeout(() => { if (this.spellState === s) this.nextSpellWord(); }, 1500);
+      } else if (fb) {
         fb.style.color = "#ffde42";
-        fb.textContent = `Almost! Listen to "${s.current.w}" again or tap 💡 Hint!`;
+        fb.textContent = `Almost! Tap 🔊 Hear Word again or 💡 Hint!`;
       }
     }
   }
@@ -750,7 +1008,6 @@ export class EduArcade {
     const ctx = canvas.getContext("2d");
     const W = canvas.width, H = canvas.height;
 
-    // Sunny prehistoric sky + green meadow
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#4ea8ff");
     g.addColorStop(0.75, "#bfe8ff");
@@ -758,109 +1015,134 @@ export class EduArcade {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
+    // Drifting clouds
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 220 + this.animTime * 14) % (W + 100)) - 50;
+      const cy = 32 + (i % 2) * 34;
+      ctx.fillRect(cx, cy, 56, 16);
+      ctx.fillRect(cx + 12, cy - 10, 32, 12);
+    }
+
     ctx.fillStyle = "#44c76a";
     ctx.fillRect(0, H - 42, W, 42);
 
-    // Big friendly picture clue badge
     if (s.current) {
-      ctx.fillStyle = "rgba(17, 22, 44, 0.85)";
-      ctx.fillRect(W / 2 - 58, 22, 116, 92);
+      ctx.fillStyle = "rgba(17, 22, 44, 0.88)";
+      ctx.fillRect(W / 2 - 64, 24, 128, 98);
       ctx.strokeStyle = "#ffde42";
       ctx.lineWidth = 3;
-      ctx.strokeRect(W / 2 - 58, 22, 116, 92);
-      ctx.font = "56px serif";
+      ctx.strokeRect(W / 2 - 64, 24, 128, 98);
+      ctx.font = "60px serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(s.current.icon, W / 2, 70);
+      ctx.fillText(s.current.icon, W / 2, 74);
     }
 
-    // Happy hopping pixel Dino!
     if (s.dinoHop > 0) s.dinoHop = Math.max(0, s.dinoHop - 0.06);
-    const hopY = Math.sin(s.dinoHop * Math.PI) * 34;
-    const dx = 140 + (s.completed / Math.max(1, s.total)) * 340;
-    const dy = H - 62 - hopY;
+    const hopY = Math.sin(s.dinoHop * Math.PI) * 36;
+    const dx = 120 + (s.progress / Math.max(1, s.goal)) * 480;
+    const dy = H - 64 - hopY;
 
     ctx.fillStyle = "#2ed573";
-    ctx.fillRect(dx - 22, dy, 36, 26); // body
-    ctx.fillRect(dx + 4, dy - 22, 24, 24); // head
-    ctx.fillRect(dx - 32, dy + 10, 14, 10); // tail
+    ctx.fillRect(dx - 22, dy, 38, 28);
+    ctx.fillRect(dx + 6, dy - 22, 26, 24);
+    ctx.fillRect(dx - 34, dy + 10, 14, 10);
     ctx.fillStyle = "#ffde42";
-    ctx.fillRect(dx - 14, dy - 6, 8, 6); // cute spine
+    ctx.fillRect(dx - 14, dy - 6, 8, 6);
     ctx.fillRect(dx - 2, dy - 6, 8, 6);
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(dx + 16, dy - 16, 6, 6); // eye
+    ctx.fillRect(dx + 18, dy - 16, 6, 6);
     ctx.fillStyle = "#11162c";
-    ctx.fillRect(dx + 19, dy - 14, 3, 3);
+    ctx.fillRect(dx + 21, dy - 14, 3, 3);
 
     this.drawParticles(ctx);
   }
 
   // --------------------------------------------------------------------------
-  // GAME 3: NUMBER HOP (Skip-Counting Frog!)
+  // GAME 3: NUMBER HOP (Clean Lily Pads — No Confusing Key Numbers + Adaptive!)
   // --------------------------------------------------------------------------
-  startHopPack(pack) {
+  startHopGame() {
+    const lvl = this.profile?.hopLevel || 1;
     this.hopState = {
-      pack,
-      goal: 10,
-      hops: 0,
+      level: lvl,
+      goal: 8,
+      progress: 0,
+      wrongStreak: 0,
       seq: [],
-      nextVal: pack.step * 4,
+      nextVal: 4,
       choices: [],
-      frogX: 90,
+      frogX: 80,
       frogHop: 0,
-      done: false,
+      locked: false,
     };
 
     this.root.innerHTML = `
       <div class="edu-stage">
         <div class="edu-topbar">
-          <button class="edu-back" id="eduBack">◀ Tracks</button>
-          <div class="edu-pack-name">🐸 ${pack.label}</div>
-          <div class="edu-progress" id="hopProg">0 / 10 ★</div>
+          <div class="lvl-controls">
+            <button class="lvl-nudge" id="hopLvlDown" title="Easier level">−</button>
+            <div class="edu-pack-name" id="hopLvlName">🐸 ${HOP_LEVELS[lvl - 1].name}</div>
+            <button class="lvl-nudge" id="hopLvlUp" title="Harder level">+</button>
+          </div>
+          <div class="edu-progress" id="hopProg">0 / 8 ★</div>
         </div>
-        <canvas id="eduCanvas" width="640" height="240"></canvas>
-        <div class="edu-feedback" id="hopFeedback">Pick the next lily pad! (Keys 1 / 2 / 3 or tap!)</div>
+        <canvas id="eduCanvas" width="760" height="270"></canvas>
+        <div class="edu-feedback" id="hopFeedback">Tap the lily pad with the next number!</div>
         <div class="choice-row" id="hopChoices"></div>
       </div>
     `;
 
-    this.root.querySelector("#eduBack").addEventListener("click", () => this.openGame("hop"));
+    this.root.querySelector("#hopLvlDown").addEventListener("click", () => this.nudgeHopLevel(-1));
+    this.root.querySelector("#hopLvlUp").addEventListener("click", () => this.nudgeHopLevel(1));
+
     this.nextHopQuestion();
     this.startLoop(() => this.drawHopCanvas());
+  }
+
+  nudgeHopLevel(delta) {
+    const s = this.hopState;
+    if (!s) return;
+    const next = Math.max(1, Math.min(HOP_LEVELS.length, s.level + delta));
+    if (next === s.level) return;
+    s.level = next;
+    s.progress = 0;
+    s.wrongStreak = 0;
+    this.profile.hopLevel = next;
+    saveProfile(this.profile);
+    this.nextHopQuestion();
   }
 
   nextHopQuestion() {
     const s = this.hopState;
     if (!s) return;
-    if (s.hops >= s.goal) {
-      s.done = true;
-      this.playSfx(7);
-      recordMastery(this.profile, s.pack.key, 10, true);
-      this.onProfileUpdated();
-      this.showRoundComplete("hop", s.pack.label, `You hopped across the whole pond!`, () => this.startHopPack(s.pack));
-      return;
-    }
+    s.locked = false;
 
-    const step = s.pack.step;
-    const startMult = randInt(1, 7);
+    const def = HOP_LEVELS[s.level - 1];
+    const step = def.step;
+    const startMult = randInt(def.minStart, def.maxStart);
     s.seq = [startMult * step, (startMult + 1) * step, (startMult + 2) * step];
     s.nextVal = (startMult + 3) * step;
 
     const set = new Set([s.nextVal]);
     while (set.size < 3) {
-      const d = randInt(-3, 3);
-      const cand = s.nextVal + (d === 0 ? 2 : d);
+      const spread = step <= 2 ? 2 : Math.min(5, step);
+      const d = randInt(-spread, spread);
+      const cand = s.nextVal + (d === 0 ? 1 : d);
       if (cand > 0) set.add(cand);
     }
     s.choices = Array.from(set).sort(() => Math.random() - 0.5);
 
-    const prog = this.root.querySelector("#hopProg");
-    if (prog) prog.textContent = `${s.hops} / ${s.goal} ★`;
+    const nm = this.root.querySelector("#hopLvlName");
+    const pr = this.root.querySelector("#hopProg");
+    if (nm) nm.textContent = `🐸 ${def.name}`;
+    if (pr) pr.textContent = `${s.progress} / ${s.goal} ★`;
 
+    // Clean lily pads — ONLY the number, zero distracting [1]/[2]/[3] prefix!
     const row = this.root.querySelector("#hopChoices");
     if (row) {
       row.innerHTML = s.choices
-        .map((c, idx) => `<button class="choice-btn lily" data-idx="${idx}">[${idx + 1}]  ${c}</button>`)
+        .map((c, idx) => `<button class="choice-btn lily" data-idx="${idx}">${c}</button>`)
         .join("");
       row.querySelectorAll(".choice-btn").forEach((b) => {
         b.addEventListener("click", () => this.submitHopChoice(Number(b.dataset.idx)));
@@ -870,29 +1152,68 @@ export class EduArcade {
 
   submitHopChoice(idx) {
     const s = this.hopState;
-    if (!s || s.done || idx < 0 || idx >= s.choices.length) return;
+    if (!s || s.locked || idx < 0 || idx >= s.choices.length) return;
     const chosen = s.choices[idx];
     const fb = this.root.querySelector("#hopFeedback");
 
     if (chosen === s.nextVal) {
-      s.hops += 1;
+      s.locked = true;
+      s.progress += 1;
+      s.wrongStreak = 0;
       s.frogHop = 1.0;
-      this.spawnConfetti(100 + s.hops * 46, 150, 18);
-      this.playSfx(1);
-      recordMastery(this.profile, s.pack.key, 1, false);
-      this.onProfileUpdated();
-      if (fb) {
-        fb.style.color = "#4ff5a5";
-        fb.textContent = `🐸 RIBBIT! ${s.seq.join(", ")}, ${s.nextVal}!`;
+      this.profile.stars += 1;
+      this.spawnConfetti(80 + s.progress * 74, 175, 20);
+
+      if (s.progress >= s.goal) {
+        this.playSfx(7);
+        this.profile.stars += 5;
+        if (s.level < HOP_LEVELS.length) {
+          s.level += 1;
+          this.profile.hopLevel = s.level;
+          s.progress = 0;
+          if (fb) {
+            fb.style.color = "#ffde42";
+            fb.textContent = `🎉 LEVEL UP! Welcome to ${HOP_LEVELS[s.level - 1].name}! (+5 Bonus ★)`;
+          }
+        } else {
+          s.progress = 0;
+          if (fb) {
+            fb.style.color = "#ffde42";
+            fb.textContent = `🏆 POND MASTER! (+5 Bonus ★)`;
+          }
+        }
+        saveProfile(this.profile);
+        this.onProfileUpdated();
+        setTimeout(() => { if (this.hopState === s) this.nextHopQuestion(); }, 1350);
+      } else {
+        this.playSfx(1);
+        saveProfile(this.profile);
+        this.onProfileUpdated();
+        if (fb) {
+          fb.style.color = "#4ff5a5";
+          fb.textContent = `🐸 RIBBIT! ${s.seq.join(", ")}, ${s.nextVal}!`;
+        }
+        setTimeout(() => { if (this.hopState === s) this.nextHopQuestion(); }, 380);
       }
-      setTimeout(() => {
-        if (this.hopState === s) this.nextHopQuestion();
-      }, 360);
     } else {
+      s.wrongStreak += 1;
       this.playSfx(6);
-      if (fb) {
+      const step = HOP_LEVELS[s.level - 1].step;
+      if (s.wrongStreak >= 3 && s.level > 1) {
+        s.locked = true;
+        s.level -= 1;
+        s.progress = 0;
+        s.wrongStreak = 0;
+        this.profile.hopLevel = s.level;
+        saveProfile(this.profile);
+        if (fb) {
+          fb.style.color = "#4fe8ff";
+          fb.textContent = `After ${s.seq[2]} comes ${s.nextVal}! Let's practice ${HOP_LEVELS[s.level - 1].name}!`;
+        }
+        setTimeout(() => { if (this.hopState === s) this.nextHopQuestion(); }, 1700);
+      } else if (fb) {
         fb.style.color = "#ffde42";
-        fb.textContent = `Splash! Count by ${s.pack.step}s: after ${s.seq[2]} comes ${s.nextVal}!`;
+        fb.textContent = `Splash! Count by ${step}s: after ${s.seq[2]} comes ${s.nextVal}!`;
       }
     }
   }
@@ -904,85 +1225,75 @@ export class EduArcade {
     const ctx = canvas.getContext("2d");
     const W = canvas.width, H = canvas.height;
 
-    // Sparkling pond
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, "#194a8d");
+    g.addColorStop(0, "#153f7a");
     g.addColorStop(1, "#1e81b0");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    // Sequence banner at top
-    ctx.fillStyle = "rgba(15, 22, 48, 0.85)";
-    ctx.fillRect(70, 20, W - 140, 56);
+    // Subtle water sparkles
+    ctx.fillStyle = "rgba(180, 240, 255, 0.25)";
+    for (let i = 0; i < 12; i++) {
+      const wx = (i * 71 + this.animTime * 16) % W;
+      const wy = 115 + (i % 4) * 36;
+      ctx.fillRect(wx, wy, 18, 2);
+    }
+
+    // Sequence banner
+    ctx.fillStyle = "rgba(15, 22, 48, 0.88)";
+    ctx.fillRect(90, 22, W - 180, 62);
     ctx.strokeStyle = "#4ff5a5";
     ctx.lineWidth = 3;
-    ctx.strokeRect(70, 20, W - 140, 56);
+    ctx.strokeRect(90, 22, W - 180, 62);
     ctx.fillStyle = "#ffde42";
-    ctx.font = "bold 28px ui-monospace, monospace";
+    ctx.font = "bold 32px ui-monospace, monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`${s.seq.join("  ,  ")}  ,  ?`, W / 2, 50);
+    ctx.fillText(`${s.seq.join("  ,  ")}  ,  ?`, W / 2, 54);
 
-    // Lily pads across pond
+    // Lily pads across the pond
     for (let i = 0; i <= s.goal; i++) {
-      const lx = 60 + i * 52;
-      const ly = 175 + Math.sin(this.animTime * 2 + i) * 3;
-      ctx.fillStyle = i <= s.hops ? "#4ff5a5" : "#25965a";
+      const lx = 80 + i * 74;
+      const ly = 198 + Math.sin(this.animTime * 2 + i) * 3;
+      ctx.fillStyle = i <= s.progress ? "#4ff5a5" : "#25965a";
       ctx.beginPath();
-      ctx.ellipse(lx, ly, 20, 11, 0, 0, Math.PI * 2);
+      ctx.ellipse(lx, ly, 24, 13, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // Animated Frog!
     if (s.frogHop > 0) s.frogHop = Math.max(0, s.frogHop - 0.06);
-    const targetX = 60 + s.hops * 52;
+    const targetX = 80 + s.progress * 74;
     s.frogX += (targetX - s.frogX) * 0.2;
-    const fy = 158 - Math.sin(s.frogHop * Math.PI) * 44;
+    const fy = 178 - Math.sin(s.frogHop * Math.PI) * 50;
 
     ctx.fillStyle = "#62ff87";
     ctx.beginPath();
-    ctx.arc(s.frogX, fy, 16, 0, Math.PI * 2);
+    ctx.arc(s.frogX, fy, 18, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(s.frogX - 9, fy - 14, 7, 7);
-    ctx.fillRect(s.frogX + 3, fy - 14, 7, 7);
+    ctx.fillRect(s.frogX - 10, fy - 16, 8, 8);
+    ctx.fillRect(s.frogX + 3, fy - 16, 8, 8);
     ctx.fillStyle = "#11162c";
-    ctx.fillRect(s.frogX - 7, fy - 12, 3, 3);
-    ctx.fillRect(s.frogX + 5, fy - 12, 3, 3);
+    ctx.fillRect(s.frogX - 8, fy - 14, 4, 4);
+    ctx.fillRect(s.frogX + 5, fy - 14, 4, 4);
 
     this.drawParticles(ctx);
   }
 
   // --------------------------------------------------------------------------
-  // SHARED CELEBRATION, CONFETTI & LOOP
+  // PARTICLES & LOOP
   // --------------------------------------------------------------------------
-  showRoundComplete(kind, packLabel, msg, onReplay) {
-    this.root.innerHTML = `
-      <div class="edu-complete">
-        <div class="complete-stars">★ ★ ★</div>
-        <h2>AWESOME JOB, ${this.profile.name.toUpperCase()}!</h2>
-        <p>${msg}</p>
-        <div class="complete-badge">★ ${packLabel} MASTERED! (+10 Stars)</div>
-        <div class="complete-btns">
-          <button class="choice-btn" id="replayBtn">Play Again</button>
-          <button class="choice-btn lily" id="backPacksBtn">Pick Next Skill</button>
-        </div>
-      </div>
-    `;
-    this.root.querySelector("#replayBtn").addEventListener("click", onReplay);
-    this.root.querySelector("#backPacksBtn").addEventListener("click", () => this.openGame(kind));
-  }
-
   spawnConfetti(x, y, count) {
     const colors = ["#ffde42", "#4fe8ff", "#ff72d2", "#4ff5a5", "#ff9933"];
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
-      const spd = 2 + Math.random() * 5;
+      const spd = 2.5 + Math.random() * 6;
       this.particles.push({
         x,
         y,
         vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd - 2,
+        vy: Math.sin(a) * spd - 2.5,
         col: colors[i % colors.length],
         life: 1.0,
       });
@@ -994,7 +1305,7 @@ export class EduArcade {
       p.x += p.vx;
       p.y += p.vy;
       p.vy += 0.14;
-      p.life -= 0.025;
+      p.life -= 0.024;
       ctx.fillStyle = p.col;
       ctx.fillRect(p.x, p.y, 5, 5);
     }

@@ -212,13 +212,30 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .lvl-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .lvl-nudge {
+      background: var(--panel2);
+      color: var(--dim);
+      border: 1px solid #35447a;
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .lvl-nudge:hover { border-color: var(--gold); color: var(--gold); }
     .edu-pack-name { font-size: 1.05rem; font-weight: 800; color: var(--gold); }
     .edu-progress { font-size: 1rem; font-weight: 800; color: var(--mint); }
     #eduCanvas {
       width: 100%;
-      max-width: 680px;
+      max-width: 840px;
       height: auto;
-      border-radius: 10px;
+      border-radius: 12px;
       border: 2px solid #2c3a6e;
     }
     .edu-feedback {
@@ -624,11 +641,10 @@
       charGrid.innerHTML = Object.values(PROFILES)
         .map((meta) => {
           const data = loadProfile(meta.id);
-          const masteredCount = Object.values(data.mastered).filter((m) => m.mastered).length;
           return `<div class="char-card" data-pid="${meta.id}" style="border-color:${meta.color}">
             <span class="char-emoji">${data.avatar}</span>
             <span class="char-name">${data.name}</span>
-            <span class="char-stats">★ ${data.stars} Stars · ${masteredCount} Mastered</span>
+            <span class="char-stats">★ ${data.stars} · Math L${data.mathLevel} · Spell L${data.spellLevel}</span>
             <button class="char-edit-btn" data-edit="${meta.id}">✏️ Change Avatar</button>
           </div>`;
         })
@@ -715,7 +731,7 @@
         eduWrap.classList.remove("hidden");
         edu.setProfile(activeProfile);
         edu.openGame(btn.dataset.edu);
-        hintEl.innerHTML = "Pick ONE focused skill pack — practice until you earn the <strong>★ MASTERED</strong> badge!";
+        hintEl.innerHTML = "Games automatically <strong>Level Up</strong> as you master skills — and gently step down if you need more practice!";
       });
     });
 
