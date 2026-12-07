@@ -163,6 +163,150 @@
       background: #14332e;
       font-size: 0.95rem;
     }
+
+    /* Simon's Sound Garden */
+    .garden-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      width: 100%;
+      max-width: 380px;
+      margin: 8px 0;
+    }
+    .garden-pad {
+      background: var(--panel2);
+      border: 4px solid var(--pad-col);
+      border-radius: 20px;
+      height: 128px;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, box-shadow 0.12s ease, background 0.12s ease;
+    }
+    .garden-pad .gp-emoji { font-size: 2.8rem; }
+    .garden-pad .gp-name { font-weight: 800; font-size: 0.95rem; color: var(--pad-col); }
+    .garden-pad.lit, .garden-pad:active {
+      background: var(--pad-col);
+      transform: scale(1.04);
+      box-shadow: 0 0 32px var(--pad-glow);
+    }
+    .garden-pad.lit .gp-name { color: #11162c; }
+
+    /* Fraction Swipe ("Tinder for Fractions!") */
+    .swipe-arena {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px 0;
+    }
+    .swipe-card {
+      position: relative;
+      background: linear-gradient(180deg, #1b244b 0%, #11162e 100%);
+      border: 3px solid var(--border);
+      border-radius: 22px;
+      padding: 14px 22px 16px;
+      width: 290px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      touch-action: none;
+      cursor: grab;
+    }
+    .swipe-card:active { cursor: grabbing; }
+    .frac-label {
+      font-size: 2.3rem;
+      font-weight: 900;
+      color: var(--gold);
+      letter-spacing: 0.06em;
+    }
+    .swipe-stamp {
+      position: absolute;
+      top: 16px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 900;
+      font-size: 1.1rem;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .swipe-stamp.nope { right: 14px; border: 3px solid #ff4d6d; color: #ff4d6d; transform: rotate(12deg); }
+    .swipe-stamp.match { left: 14px; border: 3px solid #4ff5a5; color: #4ff5a5; transform: rotate(-12deg); }
+    .swipe-btns { display: flex; gap: 18px; margin-top: 4px; }
+    .swipe-btn {
+      min-width: 126px;
+      padding: 13px 18px;
+      border-radius: 14px;
+      font: inherit;
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .nope-btn { background: #361425; color: #ff6b86; border: 2px solid #ff4d6d; }
+    .match-btn { background: #12362a; color: #4ff5a5; border: 2px solid #4ff5a5; }
+
+    /* Pixel Painter & Bumper Karts */
+    #funCanvas {
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      border-radius: 12px;
+      border: 2px solid #2c3a6e;
+    }
+    .paint-tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .ptool {
+      background: var(--panel2);
+      color: var(--text);
+      border: 2px solid #35447a;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ptool.active { border-color: var(--gold); color: var(--gold); }
+    .swatch-row {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 7px;
+      max-width: 384px;
+      width: 100%;
+    }
+    .swatch {
+      height: 32px;
+      border-radius: 8px;
+      border: 2px solid rgba(255,255,255,0.2);
+      cursor: pointer;
+    }
+    .swatch.active { border: 3px solid #ffffff; transform: scale(1.1); }
+    .gallery-wrap { width: 100%; max-width: 440px; text-align: center; margin-top: 6px; }
+    .gallery-grid { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .gal-thumb {
+      border-radius: 8px;
+      border: 2px solid #35447a;
+      cursor: pointer;
+      image-rendering: pixelated;
+    }
+    .gal-thumb:hover { border-color: var(--gold); }
+    .kart-pedals {
+      display: flex;
+      gap: 14px;
+      width: 100%;
+      max-width: 520px;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+    .kart-pedals .choice-btn { flex: 1; font-size: 1.05rem; padding: 14px 10px; touch-action: none; }
     @media (pointer: coarse), (max-width: 768px) {
       .mobile-numpad { display: grid; }
       .touch-pad.show-touch { display: flex; }
@@ -664,12 +808,17 @@
       <button class="tab active" data-edu="math">☄️ Math Meteors</button>
       <button class="tab" data-edu="spell">🦕 Spell-a-Saurus</button>
       <button class="tab" data-edu="hop">🐸 Number Hop</button>
+      <button class="tab" data-xlearn="simon">🎹 Sound Garden</button>
+      <button class="tab" data-xlearn="fraction">🍕 Fraction Swipe</button>
     </div>
     <div class="tab-row">
       <span class="row-tag">Arcade:</span>
       <button class="tab" data-wasm="0">🦘 Hop Hero</button>
-      <button class="tab" data-wasm="1">🚀 Astro Buddies (1P/2P)</button>
+      <button class="tab" data-wasm="1">🚀 Astro Buddies</button>
       <button class="tab" data-wasm="2">🟦 Neon Tetris</button>
+      <button class="tab" data-xfun="brick">🧱 Star Bounce</button>
+      <button class="tab" data-xfun="kart">🏎️ Bumper Karts</button>
+      <button class="tab" data-xfun="paint">🎨 Pixel Painter</button>
     </div>
   </div>
 
@@ -713,6 +862,8 @@
 
   <script type="module">
     import { PROFILES, AVATARS, loadProfile, setProfileAvatar, EduArcade } from "./edu-games.js";
+    import { ExtraLearningArcade } from "./extra-learning.js";
+    import { ExtraFunArcade } from "./extra-arcade.js";
 
     const WASM_HINTS = [
       "<strong>HOP HERO:</strong> Hold <strong>← / →</strong> (or A/D) to run smoothly — even while jumping! · <strong>Space</strong> to Jump (tap twice for <strong>Double Jump!</strong>) · <strong>↑ / ↓</strong> climb vines · <strong>R</strong> restart · <strong>P</strong> pause",
@@ -823,6 +974,21 @@
     });
 
     const edu = new EduArcade(eduWrap, playSfx, () => updateProfilePill());
+    const xLearn = new ExtraLearningArcade(eduWrap, playTone, playSfx, () => updateProfilePill());
+    const xFun = new ExtraFunArcade(eduWrap, playSfx, () => updateProfilePill());
+    let activeEngine = "edu"; // "edu" | "xlearn" | "xfun" | "wasm"
+
+    function stopAllNonWasm() {
+      edu.stop();
+      xLearn.stop();
+      xFun.stop();
+    }
+
+    function syncProfileToEngines() {
+      edu.setProfile(activeProfile);
+      xLearn.setProfile(activeProfile);
+      xFun.setProfile(activeProfile);
+    }
 
     const avatarPicker = document.getElementById("avatarPicker");
     const modalTitle = document.getElementById("modalTitle");
@@ -851,7 +1017,7 @@
           if (activeProfile.id === data.id) {
             activeProfile = loadProfile(data.id);
             updateProfilePill();
-            edu.setProfile(activeProfile);
+            syncProfileToEngines();
           }
           openProfileModal();
         });
@@ -884,7 +1050,7 @@
           playSfx(10);
           activeProfile = loadProfile(c.dataset.pid);
           updateProfilePill();
-          edu.setProfile(activeProfile);
+          syncProfileToEngines();
           modal.classList.add("hidden");
           enterFocusMode();
         });
@@ -953,14 +1119,58 @@
       btn.addEventListener("click", () => {
         ensureAudio();
         setActiveTab(btn);
+        stopAllNonWasm();
+        activeEngine = "edu";
         inWasmMode = false;
         wasmWrap.classList.add("hidden");
         touchPad.classList.remove("show-touch");
         hopTouchPad.classList.remove("show-hop-touch");
         eduWrap.classList.remove("hidden");
-        edu.setProfile(activeProfile);
+        edu.profile = activeProfile;
         edu.openGame(btn.dataset.edu);
         hintEl.innerHTML = "Games automatically <strong>Level Up</strong> as you master skills — and gently step down if you need more practice!";
+        if (window.innerWidth <= 768) enterFocusMode();
+      });
+    });
+
+    document.querySelectorAll(".tab[data-xlearn]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ensureAudio();
+        setActiveTab(btn);
+        stopAllNonWasm();
+        activeEngine = "xlearn";
+        inWasmMode = false;
+        wasmWrap.classList.add("hidden");
+        touchPad.classList.remove("show-touch");
+        hopTouchPad.classList.remove("show-hop-touch");
+        eduWrap.classList.remove("hidden");
+        xLearn.profile = activeProfile;
+        xLearn.open(btn.dataset.xlearn);
+        hintEl.innerHTML = btn.dataset.xlearn === "fraction"
+          ? "<strong>FRACTION SWIPE:</strong> Swipe RIGHT (or →) if the pizza matches the fraction, LEFT (or ←) if it's a mismatch!"
+          : "<strong>SOUND GARDEN:</strong> Watch and listen to the glowing musical pads, then repeat the melody!";
+        if (window.innerWidth <= 768) enterFocusMode();
+      });
+    });
+
+    document.querySelectorAll(".tab[data-xfun]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ensureAudio();
+        setActiveTab(btn);
+        stopAllNonWasm();
+        activeEngine = "xfun";
+        inWasmMode = false;
+        wasmWrap.classList.add("hidden");
+        touchPad.classList.remove("show-touch");
+        hopTouchPad.classList.remove("show-hop-touch");
+        eduWrap.classList.remove("hidden");
+        xFun.profile = activeProfile;
+        xFun.open(btn.dataset.xfun);
+        hintEl.innerHTML = btn.dataset.xfun === "brick"
+          ? "<strong>STAR BOUNCE:</strong> Drag your finger/mouse (or ← / →) to bounce the star ball and catch power-ups!"
+          : btn.dataset.xfun === "paint"
+          ? "<strong>PIXEL PAINTER:</strong> Try <strong>🦋 Mirror Mode</strong> to draw symmetrical butterflies, rockets, and unicorns — save them to your gallery!"
+          : "<strong>BUMPER KARTS:</strong> Auto-gas is ON! Just steer <strong>← / →</strong> (or tap the pedals), hit ⚡ Boost Pads, and race 3 laps!";
         if (window.innerWidth <= 768) enterFocusMode();
       });
     });
@@ -969,7 +1179,8 @@
       btn.addEventListener("click", () => {
         ensureAudio();
         setActiveTab(btn);
-        edu.stop();
+        stopAllNonWasm();
+        activeEngine = "wasm";
         eduWrap.classList.add("hidden");
         wasmWrap.classList.remove("hidden");
         inWasmMode = true;
@@ -1010,7 +1221,9 @@
       if (!modal.classList.contains("hidden")) return;
       ensureAudio();
       if (!inWasmMode) {
-        edu.handleKeyDown(e);
+        if (activeEngine === "edu") edu.handleKeyDown(e);
+        else if (activeEngine === "xlearn") xLearn.handleKeyDown(e);
+        else if (activeEngine === "xfun") xFun.handleKeyDown(e);
         return;
       }
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
@@ -1028,6 +1241,7 @@
     }, { passive: false });
 
     window.addEventListener("keyup", (e) => {
+      if (activeEngine === "xfun") xFun.handleKeyUp(e);
       if (inWasmMode && wasm && HELD_BITS[e.code]) {
         heldMask &= ~HELD_BITS[e.code];
         wasm.set_held(heldMask);
