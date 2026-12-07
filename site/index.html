@@ -245,18 +245,29 @@
       text-align: center;
       min-height: 1.4em;
     }
-    .math-typed-row { margin: 2px 0; }
+    .math-typed-row {
+      margin: 4px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: center;
+    }
     .typed-box {
       display: inline-block;
-      min-width: 90px;
+      min-width: 96px;
       text-align: center;
-      padding: 6px 18px;
-      font-size: 1.6rem;
+      padding: 8px 20px;
+      font-size: 1.8rem;
       font-weight: 800;
       color: var(--gold);
       background: var(--panel2);
       border: 2px solid var(--gold);
-      border-radius: 10px;
+      border-radius: 12px;
+    }
+    .enter-hint {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--dim);
     }
     .choice-row {
       display: flex;

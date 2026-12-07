@@ -355,21 +355,26 @@ export class EduArcade {
   handleKeyDown(e) {
     if (!this.activeGame) return false;
 
-    if (this.activeGame === "math" && this.mathState) {
+    if (this.activeGame === "math" && this.mathState && !this.mathState.locked) {
+      const s = this.mathState;
       if (e.key >= "0" && e.key <= "9") {
-        if (this.mathState.typed.length < 3) {
-          this.mathState.typed += e.key;
+        if (s.current && s.current.answer < 10) {
+          s.typed = e.key;
+          this.updateMathTyped();
+          this.submitMathAnswer(Number(e.key));
+        } else if (s.typed.length < 3) {
+          s.typed += e.key;
           this.updateMathTyped();
         }
         return true;
       }
       if (e.key === "Backspace") {
-        this.mathState.typed = this.mathState.typed.slice(0, -1);
+        s.typed = s.typed.slice(0, -1);
         this.updateMathTyped();
         return true;
       }
-      if (e.key === "Enter" && this.mathState.typed.length > 0) {
-        this.submitMathAnswer(Number(this.mathState.typed));
+      if (e.key === "Enter" && s.typed.length > 0) {
+        this.submitMathAnswer(Number(s.typed));
         return true;
       }
     }
@@ -386,10 +391,28 @@ export class EduArcade {
       }
     }
 
-    if (this.activeGame === "hop" && this.hopState) {
-      if (e.key === "ArrowLeft") { this.submitHopChoice(0); return true; }
-      if (e.key === "ArrowUp") { this.submitHopChoice(1); return true; }
-      if (e.key === "ArrowRight") { this.submitHopChoice(2); return true; }
+    if (this.activeGame === "hop" && this.hopState && !this.hopState.locked) {
+      const s = this.hopState;
+      if (e.key >= "0" && e.key <= "9") {
+        if (s.nextVal < 10) {
+          s.typed = e.key;
+          this.updateHopTyped();
+          this.submitHopAnswer(Number(e.key));
+        } else if (s.typed.length < 3) {
+          s.typed += e.key;
+          this.updateHopTyped();
+        }
+        return true;
+      }
+      if (e.key === "Backspace") {
+        s.typed = s.typed.slice(0, -1);
+        this.updateHopTyped();
+        return true;
+      }
+      if (e.key === "Enter" && s.typed.length > 0) {
+        this.submitHopAnswer(Number(s.typed));
+        return true;
+      }
     }
 
     return false;
@@ -450,11 +473,11 @@ export class EduArcade {
           <div class="edu-progress" id="mathProg">0 / ${goal} ★</div>
         </div>
         <canvas id="eduCanvas" width="760" height="360"></canvas>
-        <div class="edu-feedback" id="mathFeedback">Blast the meteor! Type the answer + Enter, or tap a shield cannon!</div>
+        <div class="edu-feedback" id="mathFeedback">Press the answer number on your keyboard!</div>
         <div class="math-typed-row">
           <span class="typed-box" id="mathTyped">?</span>
+          <span class="enter-hint" id="mathEnterHint"></span>
         </div>
-        <div class="choice-row" id="mathChoices"></div>
       </div>
     `;
 
@@ -500,7 +523,6 @@ export class EduArcade {
     } else {
       s.current = lvlDef.gen();
     }
-    s.choices = makeMathChoices(s.current.answer);
     s.typed = "";
 
     // Varied meteor spawn across the wide starry sky!
@@ -512,14 +534,9 @@ export class EduArcade {
     this.updateMathHeader();
     this.updateMathTyped();
 
-    const row = this.root.querySelector("#mathChoices");
-    if (row) {
-      row.innerHTML = s.choices
-        .map((c) => `<button class="choice-btn" data-val="${c}">${c}</button>`)
-        .join("");
-      row.querySelectorAll(".choice-btn").forEach((b) => {
-        b.addEventListener("click", () => this.submitMathAnswer(Number(b.dataset.val)));
-      });
+    const eh = this.root.querySelector("#mathEnterHint");
+    if (eh) {
+      eh.textContent = s.current.answer < 10 ? "Press 0–9" : "Type number + ENTER";
     }
   }
 
@@ -1060,7 +1077,7 @@ export class EduArcade {
   }
 
   // --------------------------------------------------------------------------
-  // GAME 3: NUMBER HOP (Clean Lily Pads — No Confusing Key Numbers + Adaptive!)
+  // GAME 3: NUMBER HOP (Direct Keyboard Entry — Instant 0–9, Enter for 10+!)
   // --------------------------------------------------------------------------
   startHopGame() {
     const lvl = this.profile?.hopLevel || 1;
@@ -1071,7 +1088,7 @@ export class EduArcade {
       wrongStreak: 0,
       seq: [],
       nextVal: 4,
-      choices: [],
+      typed: "",
       frogX: 80,
       frogHop: 0,
       locked: false,
@@ -1088,8 +1105,11 @@ export class EduArcade {
           <div class="edu-progress" id="hopProg">0 / 8 ★</div>
         </div>
         <canvas id="eduCanvas" width="760" height="270"></canvas>
-        <div class="edu-feedback" id="hopFeedback">Tap the lily pad with the next number!</div>
-        <div class="choice-row" id="hopChoices"></div>
+        <div class="edu-feedback" id="hopFeedback">Press the next number on your keyboard!</div>
+        <div class="math-typed-row">
+          <span class="typed-box" id="hopTyped">?</span>
+          <span class="enter-hint" id="hopEnterHint"></span>
+        </div>
       </div>
     `;
 
@@ -1098,6 +1118,11 @@ export class EduArcade {
 
     this.nextHopQuestion();
     this.startLoop(() => this.drawHopCanvas());
+  }
+
+  updateHopTyped() {
+    const el = this.root.querySelector("#hopTyped");
+    if (el && this.hopState) el.textContent = this.hopState.typed || "?";
   }
 
   nudgeHopLevel(delta) {
@@ -1123,37 +1148,20 @@ export class EduArcade {
     const startMult = randInt(def.minStart, def.maxStart);
     s.seq = [startMult * step, (startMult + 1) * step, (startMult + 2) * step];
     s.nextVal = (startMult + 3) * step;
-
-    const set = new Set([s.nextVal]);
-    while (set.size < 3) {
-      const spread = step <= 2 ? 2 : Math.min(5, step);
-      const d = randInt(-spread, spread);
-      const cand = s.nextVal + (d === 0 ? 1 : d);
-      if (cand > 0) set.add(cand);
-    }
-    s.choices = Array.from(set).sort(() => Math.random() - 0.5);
+    s.typed = "";
 
     const nm = this.root.querySelector("#hopLvlName");
     const pr = this.root.querySelector("#hopProg");
+    const eh = this.root.querySelector("#hopEnterHint");
     if (nm) nm.textContent = `🐸 ${def.name}`;
     if (pr) pr.textContent = `${s.progress} / ${s.goal} ★`;
-
-    // Clean lily pads — ONLY the number, zero distracting [1]/[2]/[3] prefix!
-    const row = this.root.querySelector("#hopChoices");
-    if (row) {
-      row.innerHTML = s.choices
-        .map((c, idx) => `<button class="choice-btn lily" data-idx="${idx}">${c}</button>`)
-        .join("");
-      row.querySelectorAll(".choice-btn").forEach((b) => {
-        b.addEventListener("click", () => this.submitHopChoice(Number(b.dataset.idx)));
-      });
-    }
+    if (eh) eh.textContent = s.nextVal < 10 ? "Press 0–9" : "Type number + ENTER";
+    this.updateHopTyped();
   }
 
-  submitHopChoice(idx) {
+  submitHopAnswer(chosen) {
     const s = this.hopState;
-    if (!s || s.locked || idx < 0 || idx >= s.choices.length) return;
-    const chosen = s.choices[idx];
+    if (!s || s.locked) return;
     const fb = this.root.querySelector("#hopFeedback");
 
     if (chosen === s.nextVal) {
@@ -1197,6 +1205,8 @@ export class EduArcade {
       }
     } else {
       s.wrongStreak += 1;
+      s.typed = "";
+      this.updateHopTyped();
       this.playSfx(6);
       const step = HOP_LEVELS[s.level - 1].step;
       if (s.wrongStreak >= 3 && s.level > 1) {
