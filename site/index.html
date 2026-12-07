@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Emmy & Kennedy's Retro Arcade</title>
   <style>
     :root {
@@ -78,6 +78,100 @@
       cursor: pointer;
     }
     .sound-btn.muted { color: var(--dim); }
+    .fs-btn {
+      background: var(--panel);
+      color: var(--gold);
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Full-Screen Focus Mode (hides all other games & chrome!) */
+    .focus-bar {
+      display: none;
+      width: 100%;
+      max-width: 960px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .exit-fs-btn {
+      background: #2b1838;
+      color: #ff9ce8;
+      border: 2px solid var(--pink);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .focus-stats {
+      font-weight: 800;
+      color: var(--gold);
+      font-size: 0.95rem;
+    }
+    body.focus-mode {
+      padding: max(8px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom));
+      justify-content: flex-start;
+    }
+    body.focus-mode header,
+    body.focus-mode .tabs-wrap,
+    body.focus-mode .controls {
+      display: none !important;
+    }
+    body.focus-mode .focus-bar {
+      display: flex;
+    }
+    body.focus-mode .cabinet {
+      padding: 8px;
+      border-width: 2px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Mobile Touch Number Pad (shown on phones/tablets, hidden on desktop) */
+    .mobile-numpad {
+      display: none;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 7px;
+      width: 100%;
+      max-width: 440px;
+      margin-top: 6px;
+    }
+    .num-btn {
+      background: var(--panel2);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 4px;
+      font: inherit;
+      font-size: 1.25rem;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .num-btn:active { transform: scale(0.94); border-color: var(--gold); color: var(--gold); }
+    .num-btn.num-go {
+      border-color: var(--mint);
+      color: var(--mint);
+      background: #14332e;
+      font-size: 0.95rem;
+    }
+    @media (pointer: coarse), (max-width: 768px) {
+      .mobile-numpad { display: grid; }
+      .touch-pad.show-touch { display: flex; }
+      .edu-pack-name { font-size: 0.88rem; }
+      .edu-progress { font-size: 0.88rem; }
+      .edu-feedback { font-size: 0.9rem; }
+      .letter-btn { width: 44px; height: 46px; font-size: 1.2rem; }
+      .spell-slot { width: 38px; height: 44px; font-size: 1.3rem; }
+    }
 
     .tabs-wrap {
       width: 100%;
@@ -471,6 +565,13 @@
     </div>
   </div>
 
+  <!-- Full-Screen Focus Top Bar (only visible in Full-Screen mode) -->
+  <div class="focus-bar" id="focusBar">
+    <button class="exit-fs-btn" id="exitFsBtn">✕ All Games</button>
+    <div class="focus-stats" id="focusStats">🦄 Emmy · ★ 0</div>
+    <button class="sound-btn" id="focusSoundBtn">🔊</button>
+  </div>
+
   <header>
     <h1>★ Retro Learning Arcade ★</h1>
     <div class="header-right">
@@ -480,6 +581,7 @@
         <span class="stars" id="pillStars">★ 0</span>
         <span style="color:var(--dim);font-size:0.75rem;">Switch</span>
       </button>
+      <button class="fs-btn" id="fsBtn" title="Full-Screen Focus Mode">⛶ Full Screen</button>
       <button class="sound-btn" id="soundBtn">🔊 Sound ON</button>
     </div>
   </header>
@@ -518,6 +620,7 @@
       <button class="tbtn" data-hold="right" data-press="2">▶</button>
     </div>
     <div class="touch-group">
+      <button class="tbtn" data-press="12" title="Rotate">↻</button>
       <button class="tbtn action" data-press="5">JUMP / GO</button>
     </div>
   </div>
@@ -604,7 +707,33 @@
       document.getElementById("pillName").textContent = activeProfile.name;
       document.getElementById("pillStars").textContent = `★ ${activeProfile.stars}`;
       document.getElementById("profilePill").style.borderColor = activeProfile.color;
+      document.getElementById("focusStats").textContent = `${activeProfile.avatar} ${activeProfile.name} · ★ ${activeProfile.stars}`;
     }
+
+    function enterFocusMode() {
+      document.body.classList.add("focus-mode");
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function exitFocusMode() {
+      document.body.classList.remove("focus-mode");
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.getElementById("fsBtn").addEventListener("click", () => {
+      ensureAudio();
+      enterFocusMode();
+    });
+    document.getElementById("exitFsBtn").addEventListener("click", exitFocusMode);
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && window.innerWidth > 768) {
+        document.body.classList.remove("focus-mode");
+      }
+    });
 
     const edu = new EduArcade(eduWrap, playSfx, () => updateProfilePill());
 
@@ -743,6 +872,7 @@
         edu.setProfile(activeProfile);
         edu.openGame(btn.dataset.edu);
         hintEl.innerHTML = "Games automatically <strong>Level Up</strong> as you master skills — and gently step down if you need more practice!";
+        if (window.innerWidth <= 768) enterFocusMode();
       });
     });
 
@@ -762,17 +892,24 @@
           wasm.set_held(0);
         }
         hintEl.innerHTML = WASM_HINTS[gid];
+        if (window.innerWidth <= 768) enterFocusMode();
       });
     });
 
     const soundBtn = document.getElementById("soundBtn");
-    soundBtn.addEventListener("click", () => {
+    const focusSoundBtn = document.getElementById("focusSoundBtn");
+    function toggleSound() {
       soundOn = !soundOn;
       soundBtn.textContent = soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
+      focusSoundBtn.textContent = soundOn ? "🔊" : "🔇";
       soundBtn.classList.toggle("muted", !soundOn);
+      focusSoundBtn.classList.toggle("muted", !soundOn);
       if (soundOn) ensureAudio();
       soundBtn.blur();
-    });
+      focusSoundBtn.blur();
+    }
+    soundBtn.addEventListener("click", toggleSound);
+    focusSoundBtn.addEventListener("click", toggleSound);
 
     window.addEventListener("keydown", (e) => {
       if (!modal.classList.contains("hidden")) return;

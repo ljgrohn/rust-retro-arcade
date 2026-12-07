@@ -478,11 +478,13 @@ export class EduArcade {
           <span class="typed-box" id="mathTyped">?</span>
           <span class="enter-hint" id="mathEnterHint"></span>
         </div>
+        <div class="mobile-numpad" id="mathNumpad"></div>
       </div>
     `;
 
     this.root.querySelector("#mathLvlDown").addEventListener("click", () => this.nudgeMathLevel(-1));
     this.root.querySelector("#mathLvlUp").addEventListener("click", () => this.nudgeMathLevel(1));
+    this.mountNumpad("#mathNumpad", (k) => this.handleKeyDown({ key: k, preventDefault() {} }));
 
     this.nextMathQuestion();
     this.startLoop(() => this.drawMathCanvas());
@@ -1110,11 +1112,13 @@ export class EduArcade {
           <span class="typed-box" id="hopTyped">?</span>
           <span class="enter-hint" id="hopEnterHint"></span>
         </div>
+        <div class="mobile-numpad" id="hopNumpad"></div>
       </div>
     `;
 
     this.root.querySelector("#hopLvlDown").addEventListener("click", () => this.nudgeHopLevel(-1));
     this.root.querySelector("#hopLvlUp").addEventListener("click", () => this.nudgeHopLevel(1));
+    this.mountNumpad("#hopNumpad", (k) => this.handleKeyDown({ key: k, preventDefault() {} }));
 
     this.nextHopQuestion();
     this.startLoop(() => this.drawHopCanvas());
@@ -1289,6 +1293,25 @@ export class EduArcade {
     ctx.fillRect(s.frogX + 5, fy - 14, 4, 4);
 
     this.drawParticles(ctx);
+  }
+
+  // --------------------------------------------------------------------------
+  // MOBILE TOUCH NUMBER PAD (0–9, Backspace, Enter)
+  // --------------------------------------------------------------------------
+  mountNumpad(selector, onKey) {
+    const el = this.root.querySelector(selector);
+    if (!el) return;
+    const keys = [
+      ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"],
+      ["6", "6"], ["7", "7"], ["8", "8"], ["9", "9"], ["0", "0"],
+      ["⌫", "Backspace"], ["GO ↵", "Enter"],
+    ];
+    el.innerHTML = keys
+      .map(([label, val]) => `<button class="num-btn ${val === "Enter" ? "num-go" : ""}" data-k="${val}">${label}</button>`)
+      .join("");
+    el.querySelectorAll(".num-btn").forEach((btn) => {
+      btn.addEventListener("click", () => onKey(btn.dataset.k));
+    });
   }
 
   // --------------------------------------------------------------------------
