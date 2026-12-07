@@ -8,6 +8,8 @@
 export const PROFILES = {
   emmy: { id: "emmy", name: "Emmy", avatar: "🦄", color: "#ff72d2" },
   kennedy: { id: "kennedy", name: "Kennedy", avatar: "🦊", color: "#4fe8ff" },
+  mom: { id: "mom", name: "Mom", avatar: "🦋", color: "#b678ff" },
+  dad: { id: "dad", name: "Dad", avatar: "🦁", color: "#ffde42" },
 };
 
 const STORAGE_PREFIX = "rust_retro_arcade_v1_";
@@ -568,7 +570,7 @@ export class EduArcade {
 
     // Rocket at bottom
     const rx = W / 2, ry = H - 32;
-    ctx.fillStyle = this.profile?.id === "emmy" ? "#ff72d2" : "#4fe8ff";
+    ctx.fillStyle = this.profile?.color || "#4fe8ff";
     ctx.fillRect(rx - 22, ry - 6, 44, 14);
     ctx.fillStyle = "#eef4ff";
     ctx.fillRect(rx - 10, ry - 22, 20, 26);
