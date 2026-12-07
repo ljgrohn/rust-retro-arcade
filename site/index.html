@@ -797,7 +797,7 @@
         <span class="stars" id="pillStars">★ 0</span>
         <span style="color:var(--dim);font-size:0.75rem;">Switch</span>
       </button>
-      <button class="fs-btn" id="fsBtn" title="Full-Screen Focus Mode">⛶ Full Screen</button>
+      <button class="fs-btn" id="fsBtn" title="Auto Full-Screen when opening a game">⛶ Full Screen: ON</button>
       <button class="sound-btn" id="soundBtn">🔊 Sound ON</button>
     </div>
   </header>
@@ -805,7 +805,7 @@
   <div class="tabs-wrap">
     <div class="tab-row">
       <span class="row-tag">Learning:</span>
-      <button class="tab active" data-edu="math">☄️ Math Meteors</button>
+      <button class="tab" data-edu="math">☄️ Math Meteors</button>
       <button class="tab" data-edu="spell">🦕 Spell-a-Saurus</button>
       <button class="tab" data-edu="hop">🐸 Number Hop</button>
       <button class="tab" data-xlearn="simon">🎹 Sound Garden</button>
@@ -948,6 +948,16 @@
       document.getElementById("focusStats").textContent = `${activeProfile.avatar} ${activeProfile.name} · ★ ${activeProfile.stars}`;
     }
 
+    let autoFocusOnGame = true;
+    const fsBtn = document.getElementById("fsBtn");
+
+    function updateFsBtn() {
+      fsBtn.textContent = autoFocusOnGame ? "⛶ Full Screen: ON" : "⛶ Full Screen: OFF";
+      fsBtn.style.borderColor = autoFocusOnGame ? "var(--gold)" : "#2b3560";
+      fsBtn.style.color = autoFocusOnGame ? "var(--gold)" : "var(--dim)";
+    }
+    updateFsBtn();
+
     function enterFocusMode() {
       document.body.classList.add("focus-mode");
       if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
@@ -962,9 +972,11 @@
       }
     }
 
-    document.getElementById("fsBtn").addEventListener("click", () => {
+    fsBtn.addEventListener("click", () => {
       ensureAudio();
-      enterFocusMode();
+      autoFocusOnGame = !autoFocusOnGame;
+      updateFsBtn();
+      fsBtn.blur();
     });
     document.getElementById("exitFsBtn").addEventListener("click", exitFocusMode);
     document.addEventListener("fullscreenchange", () => {
@@ -1052,7 +1064,6 @@
           updateProfilePill();
           syncProfileToEngines();
           modal.classList.add("hidden");
-          enterFocusMode();
         });
       });
 
@@ -1129,7 +1140,7 @@
         edu.profile = activeProfile;
         edu.openGame(btn.dataset.edu);
         hintEl.innerHTML = "Games automatically <strong>Level Up</strong> as you master skills — and gently step down if you need more practice!";
-        if (window.innerWidth <= 768) enterFocusMode();
+        if (autoFocusOnGame) enterFocusMode();
       });
     });
 
@@ -1149,7 +1160,7 @@
         hintEl.innerHTML = btn.dataset.xlearn === "fraction"
           ? "<strong>FRACTION SWIPE:</strong> Swipe RIGHT (or →) if the pizza matches the fraction, LEFT (or ←) if it's a mismatch!"
           : "<strong>SOUND GARDEN:</strong> Watch and listen to the glowing musical pads, then repeat the melody!";
-        if (window.innerWidth <= 768) enterFocusMode();
+        if (autoFocusOnGame) enterFocusMode();
       });
     });
 
@@ -1171,7 +1182,7 @@
           : btn.dataset.xfun === "paint"
           ? "<strong>PIXEL PAINTER:</strong> Try <strong>🦋 Mirror Mode</strong> to draw symmetrical butterflies, rockets, and unicorns — save them to your gallery!"
           : "<strong>BUMPER KARTS:</strong> Auto-gas is ON! Just steer <strong>← / →</strong> (or tap the pedals), hit ⚡ Boost Pads, and race 3 laps!";
-        if (window.innerWidth <= 768) enterFocusMode();
+        if (autoFocusOnGame) enterFocusMode();
       });
     });
 
@@ -1198,7 +1209,7 @@
           wasm.set_held(0);
         }
         hintEl.innerHTML = WASM_HINTS[gid];
-        if (window.innerWidth <= 768) enterFocusMode();
+        if (autoFocusOnGame) enterFocusMode();
       });
     });
 
@@ -1349,10 +1360,14 @@
       btn.addEventListener("pointerleave", release);
     });
 
-    // Initialize default view + open Emmy/Kennedy character select!
+    // Initialize clean game-picker landing + open character select!
     updateProfilePill();
-    edu.setProfile(activeProfile);
-    edu.openGame("math");
+    syncProfileToEngines();
+    eduWrap.innerHTML = `<div class="edu-complete" style="padding:36px 16px;">
+      <div class="complete-stars">★ ★ ★</div>
+      <h2>Pick a Game Above to Play!</h2>
+      <p style="color:var(--dim);">Full Screen is ON — tapping any game will launch it right into Full-Screen Focus Mode.</p>
+    </div>`;
     openProfileModal();
     bootWasm();
   </script>
