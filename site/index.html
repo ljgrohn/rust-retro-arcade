@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Rust Retro Arcade — Hop Hero, Astro Buddies & Neon Tetris</title>
+  <style>
+    :root {
+      --bg: #080b18;
+      --panel: #11162c;
+      --border: #2be4ff;
+      --gold: #ffde42;
+      --pink: #ff4ec7;
+      --mint: #4ff5a5;
+      --text: #eef3ff;
+      --dim: #95a4cc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #171f44 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 12px 28px;
+      user-select: none;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.3rem, 3vw, 2rem);
+      letter-spacing: 0.14em;
+      background: linear-gradient(90deg, var(--border), var(--gold), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+    }
+    .sub {
+      margin-top: 4px;
+      font-size: 0.85rem;
+      color: var(--dim);
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 12px 0 14px;
+    }
+    .tab {
+      background: var(--panel);
+      color: var(--text);
+      border: 2px solid #2b3560;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tab:hover { transform: translateY(-1px); border-color: var(--border); }
+    .tab.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 16px rgba(255, 222, 66, 0.25);
+    }
+    .sound-btn {
+      background: var(--panel);
+      color: var(--mint);
+      border: 2px solid #2b3560;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sound-btn.muted { color: var(--dim); }
+    .cabinet {
+      background: #0b0f22;
+      border: 3px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0 0 36px rgba(43, 228, 255, 0.2), inset 0 0 24px rgba(0, 0, 0, 0.6);
+      max-width: 960px;
+      width: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      border-radius: 8px;
+      background: #000;
+    }
+    .controls {
+      margin-top: 12px;
+      max-width: 960px;
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid #26315a;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      color: var(--dim);
+      text-align: center;
+      line-height: 1.5;
+    }
+    .controls strong { color: var(--gold); }
+    .touch-pad {
+      display: none;
+      margin-top: 14px;
+      gap: 12px;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 480px;
+    }
+    .touch-group { display: flex; gap: 8px; }
+    .tbtn {
+      background: var(--panel);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      min-width: 56px;
+      height: 52px;
+      font: inherit;
+      font-size: 1.1rem;
+      font-weight: 700;
+      touch-action: none;
+    }
+    .tbtn.action { border-color: var(--gold); color: var(--gold); padding: 0 18px; }
+    @media (pointer: coarse) {
+      .touch-pad { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>★ Rust Retro Arcade ★</h1>
+    <div class="sub">100% Pure Rust compiled to WebAssembly · Zero Dependencies · 60 FPS</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-game="0">🦘 Hop Hero</button>
+    <button class="tab" data-game="1">🚀 Astro Buddies (1P/2P)</button>
+    <button class="tab" data-game="2">🟦 Neon Tetris</button>
+    <button class="sound-btn" id="soundBtn">🔊 Sound ON</button>
+  </div>
+
+  <div class="cabinet">
+    <canvas id="screen" width="320" height="240"></canvas>
+  </div>
+
+  <div class="controls" id="controlsHint"></div>
+
+  <div class="touch-pad">
+    <div class="touch-group">
+      <button class="tbtn" data-hold="left" data-press="1">◀</button>
+      <button class="tbtn" data-hold="up" data-press="3">▲</button>
+      <button class="tbtn" data-hold="down" data-press="4">▼</button>
+      <button class="tbtn" data-hold="right" data-press="2">▶</button>
+    </div>
+    <div class="touch-group">
+      <button class="tbtn action" data-press="5">JUMP / GO</button>
+    </div>
+  </div>
+
+  <script>
+    const HINTS = [
+      "<strong>HOP HERO:</strong> Hold <strong>← / →</strong> (or A/D) to run smoothly — even while jumping! · <strong>Space</strong> to Jump (tap twice for <strong>Double Jump!</strong>) · <strong>↑ / ↓</strong> climb vines · <strong>R</strong> restart · <strong>P</strong> pause",
+      "<strong>ASTRO BUDDIES:</strong> Auto-lasers are ON! · <strong>1P:</strong> ← / → move, Space = ★ Star Blast · <strong>2P Co-Op:</strong> Player 1 (Cyan) = <strong>A/D + W</strong>, Player 2 (Pink) = <strong>←/→ + ↑/Space</strong> · <strong>P</strong> pause",
+      "<strong>NEON TETRIS:</strong> <strong>← / →</strong> move · <strong>↓</strong> soft drop · <strong>Space</strong> hard drop · <strong>↑ / X</strong> rotate CW · <strong>Z</strong> rotate CCW · <strong>C</strong> hold · <strong>V / Enter</strong> Zone Overdrive · <strong>T</strong> switch theme"
+    ];
+
+    const HELD_BITS = {
+      ArrowLeft: 1 << 0, ArrowRight: 1 << 1, ArrowUp: 1 << 2, ArrowDown: 1 << 3,
+      Space: 1 << 4, KeyA: 1 << 5, KeyD: 1 << 6, KeyW: 1 << 7, KeyS: 1 << 8
+    };
+    const KEY_CODES = {
+      ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3, ArrowDown: 4, Space: 5, Enter: 6,
+      KeyA: 7, KeyD: 8, KeyW: 9, KeyS: 10, KeyZ: 11, KeyX: 12, KeyC: 13,
+      KeyV: 14, KeyF: 15, KeyT: 16, KeyP: 17, KeyR: 18, KeyM: 19,
+      Digit1: 20, Digit2: 21, Digit3: 22
+    };
+
+    let soundOn = true;
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playTone(f1, f2, dur, type = "square", gain = 0.08) {
+      if (!soundOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+      g.gain.setValueAtTime(gain, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+
+    function playSfx(id) {
+      if (!soundOn) return;
+      ensureAudio();
+      switch (id) {
+        case 1: playTone(260, 520, 0.11, "square", 0.07); break; // Jump
+        case 2: playTone(420, 780, 0.12, "triangle", 0.08); break; // Double jump
+        case 3: playTone(220, 880, 0.22, "square", 0.09); break; // Spring
+        case 4: playTone(660, 990, 0.10, "sine", 0.08); break; // Star
+        case 5: playTone(180, 480, 0.12, "square", 0.09); break; // Stomp
+        case 6: playTone(240, 90, 0.18, "sawtooth", 0.08); break; // Hurt
+        case 7: // Victory fanfare
+          playTone(523, 523, 0.12, "square", 0.08);
+          setTimeout(() => playTone(659, 659, 0.12, "square", 0.08), 110);
+          setTimeout(() => playTone(784, 1046, 0.26, "square", 0.09), 220);
+          break;
+        case 8: playTone(760, 320, 0.06, "square", 0.04); break; // Laser
+        case 9: playTone(160, 50, 0.16, "sawtooth", 0.07); break; // Boom
+        case 10: playTone(440, 880, 0.16, "triangle", 0.08); break; // Powerup
+        case 11: playTone(140, 70, 0.07, "triangle", 0.07); break; // Hard drop
+        case 12: playTone(520, 920, 0.18, "square", 0.08); break; // Line clear
+      }
+    }
+
+    async function boot() {
+      const resp = await fetch("./arcade.wasm");
+      const bytes = await resp.arrayBuffer();
+      const { instance } = await WebAssembly.instantiate(bytes, {});
+      const wasm = instance.exports;
+
+      wasm.init((Date.now() & 0xffffffff) >>> 0);
+
+      const canvas = document.getElementById("screen");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const w = wasm.fb_w();
+      const h = wasm.fb_h();
+      const imgData = ctx.createImageData(w, h);
+      const hintEl = document.getElementById("controlsHint");
+      hintEl.innerHTML = HINTS[0];
+
+      let heldMask = 0;
+
+      document.querySelectorAll(".tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ensureAudio();
+          const gid = Number(btn.dataset.game);
+          wasm.select_game(gid);
+          heldMask = 0;
+          wasm.set_held(0);
+          document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          hintEl.innerHTML = HINTS[gid];
+          btn.blur();
+        });
+      });
+
+      const soundBtn = document.getElementById("soundBtn");
+      soundBtn.addEventListener("click", () => {
+        soundOn = !soundOn;
+        soundBtn.textContent = soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
+        soundBtn.classList.toggle("muted", !soundOn);
+        if (soundOn) ensureAudio();
+        soundBtn.blur();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
+          e.preventDefault();
+        }
+        ensureAudio();
+        if (HELD_BITS[e.code]) {
+          heldMask |= HELD_BITS[e.code];
+          wasm.set_held(heldMask);
+        }
+        if (!e.repeat && KEY_CODES[e.code]) {
+          wasm.key_press(KEY_CODES[e.code]);
+        }
+      }, { passive: false });
+
+      window.addEventListener("keyup", (e) => {
+        if (HELD_BITS[e.code]) {
+          heldMask &= ~HELD_BITS[e.code];
+          wasm.set_held(heldMask);
+        }
+      });
+
+      window.addEventListener("blur", () => {
+        heldMask = 0;
+        wasm.set_held(0);
+      });
+
+      // Touch controls for tablets/phones
+      const touchMap = { left: HELD_BITS.ArrowLeft, right: HELD_BITS.ArrowRight, up: HELD_BITS.ArrowUp, down: HELD_BITS.ArrowDown };
+      document.querySelectorAll(".tbtn").forEach((btn) => {
+        const bit = touchMap[btn.dataset.hold] || 0;
+        const press = Number(btn.dataset.press || 0);
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          ensureAudio();
+          if (bit) { heldMask |= bit; wasm.set_held(heldMask); }
+          if (press) wasm.key_press(press);
+        });
+        const release = () => {
+          if (bit) { heldMask &= ~bit; wasm.set_held(heldMask); }
+        };
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointercancel", release);
+        btn.addEventListener("pointerleave", release);
+      });
+
+      let last = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+
+        wasm.tick(dt);
+        let sfx = wasm.pop_sfx();
+        while (sfx !== 0) {
+          playSfx(sfx);
+          sfx = wasm.pop_sfx();
+        }
+
+        const ptr = wasm.fb_ptr();
+        const fb = new Uint8ClampedArray(wasm.memory.buffer, ptr, w * h * 4);
+        imgData.data.set(fb);
+        ctx.putImageData(imgData, 0, 0);
+
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    boot().catch((err) => {
+      document.getElementById("controlsHint").textContent = "Failed to load WASM: " + err;
+    });
+  </script>
+</body>
+</html>

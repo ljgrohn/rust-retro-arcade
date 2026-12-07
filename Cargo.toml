@@ -1,0 +1,15 @@
+[package]
+name = "rust-retro-arcade"
+version = "0.1.0"
+edition = "2024"
+description = "Zero-dependency Rust WebAssembly retro arcade featuring Hop Hero, Astro Buddies (1P/2P Co-Op), and Neon Tetris."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
