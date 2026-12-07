@@ -549,6 +549,78 @@
       touch-action: none;
     }
     .tbtn.action { border-color: var(--gold); color: var(--gold); padding: 0 18px; }
+
+    /* Hop Hero Mobile Portrait Layout: Left-Thumb JUMP + Right-Thumb Virtual Joystick */
+    .hop-touch-pad {
+      display: none;
+      width: 100%;
+      max-width: 520px;
+      margin-top: 24px;
+      padding: 12px 18px max(28px, env(safe-area-inset-bottom));
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      touch-action: none;
+    }
+    .hop-jump-btn {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffea75 0%, #ffae2b 65%, #d96b14 100%);
+      border: 4px solid #fff3b0;
+      color: #1a1025;
+      font: inherit;
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      box-shadow: 0 6px 22px rgba(255, 195, 50, 0.35);
+      touch-action: none;
+      cursor: pointer;
+    }
+    .hop-jump-btn:active {
+      transform: scale(0.93);
+      box-shadow: 0 2px 10px rgba(255, 195, 50, 0.5);
+    }
+    .joy-base {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #18234a 0%, #0d132b 80%);
+      border: 3px solid var(--border);
+      box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.7), 0 0 18px rgba(43, 228, 255, 0.22);
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .joy-arrows {
+      position: absolute;
+      inset: 8px;
+      pointer-events: none;
+      color: rgba(149, 164, 204, 0.45);
+      font-size: 0.75rem;
+    }
+    .joy-arrows span { position: absolute; }
+    .joy-arrows .ja-u { top: 0; left: 50%; transform: translateX(-50%); }
+    .joy-arrows .ja-d { bottom: 0; left: 50%; transform: translateX(-50%); }
+    .joy-arrows .ja-l { left: 2px; top: 50%; transform: translateY(-50%); }
+    .joy-arrows .ja-r { right: 2px; top: 50%; transform: translateY(-50%); }
+    .joy-knob {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #7bf4ff 0%, #1ea6e8 70%, #125699 100%);
+      border: 3px solid #d6fbff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      transform: translate(0px, 0px);
+      transition: transform 0.04s linear;
+    }
+    @media (pointer: coarse), (max-width: 768px) {
+      .hop-touch-pad.show-hop-touch { display: flex; }
+      body.focus-mode .cabinet { flex: 0 0 auto; }
+    }
     @media (pointer: coarse) {
       .touch-pad.show-touch { display: flex; }
     }
@@ -610,6 +682,20 @@
 
   <div class="controls" id="controlsHint">
     Pick a focused skill pack above — practice until you earn the <strong>★ MASTERED</strong> badge!
+  </div>
+
+  <!-- Hop Hero Mobile Controls: Left Thumb = JUMP, Right Thumb = Virtual Joystick -->
+  <div class="hop-touch-pad" id="hopTouchPad">
+    <button class="hop-jump-btn" id="hopJumpBtn">JUMP</button>
+    <div class="joy-base" id="hopJoyBase">
+      <div class="joy-arrows">
+        <span class="ja-u">▲</span>
+        <span class="ja-d">▼</span>
+        <span class="ja-l">◀</span>
+        <span class="ja-r">▶</span>
+      </div>
+      <div class="joy-knob" id="hopJoyKnob"></div>
+    </div>
   </div>
 
   <div class="touch-pad" id="touchPad">
@@ -700,6 +786,7 @@
     const eduWrap = document.getElementById("eduWrap");
     const wasmWrap = document.getElementById("wasmWrap");
     const touchPad = document.getElementById("touchPad");
+    const hopTouchPad = document.getElementById("hopTouchPad");
     const hintEl = document.getElementById("controlsHint");
 
     function updateProfilePill() {
@@ -869,6 +956,7 @@
         inWasmMode = false;
         wasmWrap.classList.add("hidden");
         touchPad.classList.remove("show-touch");
+        hopTouchPad.classList.remove("show-hop-touch");
         eduWrap.classList.remove("hidden");
         edu.setProfile(activeProfile);
         edu.openGame(btn.dataset.edu);
@@ -884,9 +972,15 @@
         edu.stop();
         eduWrap.classList.add("hidden");
         wasmWrap.classList.remove("hidden");
-        touchPad.classList.add("show-touch");
         inWasmMode = true;
         const gid = Number(btn.dataset.wasm);
+        if (gid === 0) {
+          touchPad.classList.remove("show-touch");
+          hopTouchPad.classList.add("show-hop-touch");
+        } else {
+          hopTouchPad.classList.remove("show-hop-touch");
+          touchPad.classList.add("show-touch");
+        }
         if (wasm) {
           wasm.select_game(gid);
           heldMask = 0;
@@ -945,7 +1039,84 @@
       if (wasm) wasm.set_held(0);
     });
 
-    // Touch controls for WASM games
+    // Hop Hero Mobile Controls: Left-Thumb JUMP + Right-Thumb Virtual Joystick
+    const hopJumpBtn = document.getElementById("hopJumpBtn");
+    hopJumpBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      ensureAudio();
+      if (wasm) wasm.key_press(KEY_CODES.Space);
+    });
+
+    const joyBase = document.getElementById("hopJoyBase");
+    const joyKnob = document.getElementById("hopJoyKnob");
+    const JOY_MAX = 38;
+    const JOY_DEAD = 12;
+    let joyPointerId = null;
+    let lastJoyY = 0;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > JOY_MAX) {
+        dx = (dx / dist) * JOY_MAX;
+        dy = (dy / dist) * JOY_MAX;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+      // Clear directional bits and apply active joystick directions
+      heldMask &= ~(HELD_BITS.ArrowLeft | HELD_BITS.ArrowRight | HELD_BITS.ArrowUp | HELD_BITS.ArrowDown);
+      if (dx < -JOY_DEAD) heldMask |= HELD_BITS.ArrowLeft;
+      if (dx > JOY_DEAD) heldMask |= HELD_BITS.ArrowRight;
+
+      let curJoyY = 0;
+      if (dy < -JOY_DEAD * 1.4) {
+        heldMask |= HELD_BITS.ArrowUp;
+        curJoyY = -1;
+      } else if (dy > JOY_DEAD * 1.4) {
+        heldMask |= HELD_BITS.ArrowDown;
+        curJoyY = 1;
+      }
+      if (wasm) {
+        wasm.set_held(heldMask);
+        if (curJoyY !== 0 && curJoyY !== lastJoyY) {
+          wasm.key_press(curJoyY < 0 ? KEY_CODES.ArrowUp : KEY_CODES.ArrowDown);
+        }
+      }
+      lastJoyY = curJoyY;
+    }
+
+    function resetJoystick() {
+      joyPointerId = null;
+      lastJoyY = 0;
+      joyKnob.style.transform = "translate(0px, 0px)";
+      heldMask &= ~(HELD_BITS.ArrowLeft | HELD_BITS.ArrowRight | HELD_BITS.ArrowUp | HELD_BITS.ArrowDown);
+      if (wasm) wasm.set_held(heldMask);
+    }
+
+    joyBase.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      ensureAudio();
+      joyPointerId = e.pointerId;
+      joyBase.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener("pointerup", (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+    joyBase.addEventListener("pointercancel", (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+
+    // Touch controls for Astro Buddies & Neon Tetris
     const touchMap = { left: HELD_BITS.ArrowLeft, right: HELD_BITS.ArrowRight, up: HELD_BITS.ArrowUp, down: HELD_BITS.ArrowDown };
     document.querySelectorAll(".tbtn").forEach((btn) => {
       const bit = touchMap[btn.dataset.hold] || 0;
