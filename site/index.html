@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Rust Retro Arcade — Hop Hero, Astro Buddies & Neon Tetris</title>
+  <title>Emmy & Kennedy's Retro Arcade</title>
   <style>
     :root {
       --bg: #080b18;
       --panel: #11162c;
+      --panel2: #182042;
       --border: #2be4ff;
       --gold: #ffde42;
-      --pink: #ff4ec7;
+      --pink: #ff72d2;
       --mint: #4ff5a5;
       --text: #eef3ff;
       --dim: #95a4cc;
@@ -25,41 +26,89 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 16px 12px 28px;
+      padding: 14px 12px 32px;
       user-select: none;
     }
     header {
-      text-align: center;
-      margin-bottom: 12px;
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
     }
     h1 {
       margin: 0;
-      font-size: clamp(1.3rem, 3vw, 2rem);
-      letter-spacing: 0.14em;
+      font-size: clamp(1.2rem, 2.8vw, 1.8rem);
+      letter-spacing: 0.1em;
       background: linear-gradient(90deg, var(--border), var(--gold), var(--pink));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       text-transform: uppercase;
     }
-    .sub {
-      margin-top: 4px;
-      font-size: 0.85rem;
-      color: var(--dim);
-    }
-    .tabs {
+    .header-right {
       display: flex;
-      gap: 10px;
+      gap: 8px;
+      align-items: center;
+    }
+    .profile-pill {
+      background: var(--panel);
+      border: 2px solid var(--pink);
+      border-radius: 999px;
+      padding: 6px 14px;
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .profile-pill .stars { color: var(--gold); }
+    .sound-btn {
+      background: var(--panel);
+      color: var(--mint);
+      border: 2px solid #2b3560;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sound-btn.muted { color: var(--dim); }
+
+    .tabs-wrap {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-row {
+      display: flex;
+      gap: 8px;
       flex-wrap: wrap;
+      align-items: center;
       justify-content: center;
-      margin: 12px 0 14px;
+    }
+    .row-tag {
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      color: var(--dim);
+      text-transform: uppercase;
+      margin-right: 4px;
     }
     .tab {
       background: var(--panel);
       color: var(--text);
       border: 2px solid #2b3560;
       border-radius: 10px;
-      padding: 9px 16px;
+      padding: 8px 14px;
       font: inherit;
+      font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
       transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
@@ -68,29 +117,19 @@
     .tab.active {
       border-color: var(--gold);
       color: var(--gold);
-      box-shadow: 0 0 16px rgba(255, 222, 66, 0.25);
+      box-shadow: 0 0 14px rgba(255, 222, 66, 0.25);
     }
-    .sound-btn {
-      background: var(--panel);
-      color: var(--mint);
-      border: 2px solid #2b3560;
-      border-radius: 10px;
-      padding: 9px 14px;
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .sound-btn.muted { color: var(--dim); }
+
     .cabinet {
       background: #0b0f22;
       border: 3px solid var(--border);
       border-radius: 16px;
-      padding: 10px;
-      box-shadow: 0 0 36px rgba(43, 228, 255, 0.2), inset 0 0 24px rgba(0, 0, 0, 0.6);
+      padding: 12px;
+      box-shadow: 0 0 36px rgba(43, 228, 255, 0.18), inset 0 0 24px rgba(0, 0, 0, 0.6);
       max-width: 960px;
       width: 100%;
     }
-    canvas {
+    #wasmWrap canvas {
       display: block;
       width: 100%;
       height: auto;
@@ -100,6 +139,227 @@
       border-radius: 8px;
       background: #000;
     }
+    .hidden { display: none !important; }
+
+    /* Educational Games Styling */
+    .edu-picker { padding: 8px 6px 14px; }
+    .edu-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--gold);
+      text-align: center;
+    }
+    .edu-sub {
+      text-align: center;
+      color: var(--dim);
+      font-size: 0.9rem;
+      margin: 4px 0 16px;
+    }
+    .pack-group { margin-bottom: 16px; }
+    .pack-group-title {
+      font-size: 0.8rem;
+      color: var(--border);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+    .pack-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 9px;
+    }
+    .pack-btn {
+      background: var(--panel2);
+      border: 2px solid #2e3b6e;
+      border-radius: 12px;
+      padding: 12px 10px;
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .pack-btn:hover { transform: translateY(-2px); border-color: var(--border); }
+    .pack-btn.mastered { border-color: var(--gold); background: #232145; }
+    .m-badge {
+      font-size: 0.72rem;
+      color: var(--gold);
+      background: rgba(255, 222, 66, 0.14);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .m-badge.dim { color: var(--mint); background: rgba(79, 245, 165, 0.12); }
+
+    .edu-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .edu-topbar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .edu-back {
+      background: var(--panel2);
+      color: var(--text);
+      border: 2px solid #35447a;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .edu-pack-name { font-size: 1.05rem; font-weight: 800; color: var(--gold); }
+    .edu-progress { font-size: 1rem; font-weight: 800; color: var(--mint); }
+    #eduCanvas {
+      width: 100%;
+      max-width: 680px;
+      height: auto;
+      border-radius: 10px;
+      border: 2px solid #2c3a6e;
+    }
+    .edu-feedback {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--border);
+      text-align: center;
+      min-height: 1.4em;
+    }
+    .math-typed-row { margin: 2px 0; }
+    .typed-box {
+      display: inline-block;
+      min-width: 90px;
+      text-align: center;
+      padding: 6px 18px;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--gold);
+      background: var(--panel2);
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+    }
+    .choice-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 4px 0 8px;
+    }
+    .choice-btn {
+      background: linear-gradient(180deg, #25346e 0%, #192452 100%);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      min-width: 104px;
+      padding: 14px 22px;
+      font: inherit;
+      font-size: 1.35rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    .choice-btn:hover { transform: scale(1.04); border-color: var(--gold); color: var(--gold); }
+    .choice-btn.lily { border-color: var(--mint); }
+
+    .spell-actions { display: flex; gap: 10px; }
+    .speak-btn, .hint-btn {
+      background: var(--panel2);
+      color: var(--gold);
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hint-btn { border-color: var(--border); color: var(--border); }
+    .spell-slots { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .spell-slot {
+      width: 44px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      border-radius: 10px;
+      background: var(--panel);
+      border: 2px solid #394880;
+      color: var(--dim);
+    }
+    .spell-slot.filled { border-color: var(--mint); color: var(--mint); background: #143033; }
+    .letter-tiles { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 600px; }
+    .letter-btn {
+      width: 50px;
+      height: 52px;
+      font: inherit;
+      font-size: 1.35rem;
+      font-weight: 800;
+      border-radius: 12px;
+      background: var(--panel2);
+      color: var(--text);
+      border: 2px solid var(--border);
+      cursor: pointer;
+    }
+    .letter-btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); transform: translateY(-2px); }
+    .letter-btn.used { opacity: 0.25; cursor: default; }
+
+    .edu-complete { text-align: center; padding: 28px 12px; }
+    .complete-stars { font-size: 2.5rem; color: var(--gold); letter-spacing: 0.2em; }
+    .edu-complete h2 { color: var(--mint); margin: 10px 0 6px; }
+    .complete-badge {
+      display: inline-block;
+      margin: 12px 0 20px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 2px solid var(--gold);
+      color: var(--gold);
+      font-weight: 800;
+    }
+    .complete-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    /* Character Select Modal (Emmy & Kennedy) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 20, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-card {
+      background: var(--panel);
+      border: 3px solid var(--gold);
+      border-radius: 20px;
+      padding: 26px 24px;
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(255, 222, 66, 0.25);
+    }
+    .modal-card h2 { margin: 0 0 6px; color: var(--gold); font-size: 1.6rem; }
+    .modal-card p { margin: 0 0 20px; color: var(--dim); font-size: 0.9rem; }
+    .char-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .char-card {
+      background: var(--panel2);
+      border: 3px solid #324178;
+      border-radius: 16px;
+      padding: 18px 12px;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .char-card:hover { transform: translateY(-3px); border-color: var(--gold); }
+    .char-emoji { font-size: 3.2rem; display: block; margin-bottom: 8px; }
+    .char-name { font-size: 1.3rem; font-weight: 800; display: block; }
+    .char-stats { font-size: 0.8rem; color: var(--gold); margin-top: 6px; display: block; }
+
     .controls {
       margin-top: 12px;
       max-width: 960px;
@@ -114,6 +374,7 @@
       line-height: 1.5;
     }
     .controls strong { color: var(--gold); }
+
     .touch-pad {
       display: none;
       margin-top: 14px;
@@ -137,30 +398,60 @@
     }
     .tbtn.action { border-color: var(--gold); color: var(--gold); padding: 0 18px; }
     @media (pointer: coarse) {
-      .touch-pad { display: flex; }
+      .touch-pad.show-touch { display: flex; }
     }
   </style>
 </head>
 <body>
+  <!-- Emmy & Kennedy Character Login Modal -->
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal-card">
+      <h2>★ WHO'S PLAYING? ★</h2>
+      <p>Pick your character to save your stars & mastered skills!</p>
+      <div class="char-grid" id="charGrid"></div>
+    </div>
+  </div>
+
   <header>
-    <h1>★ Rust Retro Arcade ★</h1>
-    <div class="sub">100% Pure Rust compiled to WebAssembly · Zero Dependencies · 60 FPS</div>
+    <h1>★ Retro Learning Arcade ★</h1>
+    <div class="header-right">
+      <button class="profile-pill" id="profilePill">
+        <span id="pillAvatar">🦄</span>
+        <span id="pillName">Emmy</span>
+        <span class="stars" id="pillStars">★ 0</span>
+        <span style="color:var(--dim);font-size:0.75rem;">Switch</span>
+      </button>
+      <button class="sound-btn" id="soundBtn">🔊 Sound ON</button>
+    </div>
   </header>
 
-  <div class="tabs">
-    <button class="tab active" data-game="0">🦘 Hop Hero</button>
-    <button class="tab" data-game="1">🚀 Astro Buddies (1P/2P)</button>
-    <button class="tab" data-game="2">🟦 Neon Tetris</button>
-    <button class="sound-btn" id="soundBtn">🔊 Sound ON</button>
+  <div class="tabs-wrap">
+    <div class="tab-row">
+      <span class="row-tag">Learning:</span>
+      <button class="tab active" data-edu="math">☄️ Math Meteors</button>
+      <button class="tab" data-edu="spell">🦕 Spell-a-Saurus</button>
+      <button class="tab" data-edu="hop">🐸 Number Hop</button>
+    </div>
+    <div class="tab-row">
+      <span class="row-tag">Arcade:</span>
+      <button class="tab" data-wasm="0">🦘 Hop Hero</button>
+      <button class="tab" data-wasm="1">🚀 Astro Buddies (1P/2P)</button>
+      <button class="tab" data-wasm="2">🟦 Neon Tetris</button>
+    </div>
   </div>
 
   <div class="cabinet">
-    <canvas id="screen" width="320" height="240"></canvas>
+    <div id="eduWrap"></div>
+    <div id="wasmWrap" class="hidden">
+      <canvas id="screen" width="320" height="240"></canvas>
+    </div>
   </div>
 
-  <div class="controls" id="controlsHint"></div>
+  <div class="controls" id="controlsHint">
+    Pick a focused skill pack above — practice until you earn the <strong>★ MASTERED</strong> badge!
+  </div>
 
-  <div class="touch-pad">
+  <div class="touch-pad" id="touchPad">
     <div class="touch-group">
       <button class="tbtn" data-hold="left" data-press="1">◀</button>
       <button class="tbtn" data-hold="up" data-press="3">▲</button>
@@ -172,8 +463,10 @@
     </div>
   </div>
 
-  <script>
-    const HINTS = [
+  <script type="module">
+    import { PROFILES, loadProfile, EduArcade } from "./edu-games.js";
+
+    const WASM_HINTS = [
       "<strong>HOP HERO:</strong> Hold <strong>← / →</strong> (or A/D) to run smoothly — even while jumping! · <strong>Space</strong> to Jump (tap twice for <strong>Double Jump!</strong>) · <strong>↑ / ↓</strong> climb vines · <strong>R</strong> restart · <strong>P</strong> pause",
       "<strong>ASTRO BUDDIES:</strong> Auto-lasers are ON! · <strong>1P:</strong> ← / → move, Space = ★ Star Blast · <strong>2P Co-Op:</strong> Player 1 (Cyan) = <strong>A/D + W</strong>, Player 2 (Pink) = <strong>←/→ + ↑/Space</strong> · <strong>P</strong> pause",
       "<strong>NEON TETRIS:</strong> <strong>← / →</strong> move · <strong>↓</strong> soft drop · <strong>Space</strong> hard drop · <strong>↑ / X</strong> rotate CW · <strong>Z</strong> rotate CCW · <strong>C</strong> hold · <strong>V / Enter</strong> Zone Overdrive · <strong>T</strong> switch theme"
@@ -219,31 +512,80 @@
       if (!soundOn) return;
       ensureAudio();
       switch (id) {
-        case 1: playTone(260, 520, 0.11, "square", 0.07); break; // Jump
-        case 2: playTone(420, 780, 0.12, "triangle", 0.08); break; // Double jump
-        case 3: playTone(220, 880, 0.22, "square", 0.09); break; // Spring
-        case 4: playTone(660, 990, 0.10, "sine", 0.08); break; // Star
-        case 5: playTone(180, 480, 0.12, "square", 0.09); break; // Stomp
-        case 6: playTone(240, 90, 0.18, "sawtooth", 0.08); break; // Hurt
-        case 7: // Victory fanfare
+        case 1: playTone(260, 520, 0.11, "square", 0.07); break;
+        case 2: playTone(420, 780, 0.12, "triangle", 0.08); break;
+        case 3: playTone(220, 880, 0.22, "square", 0.09); break;
+        case 4: playTone(660, 990, 0.10, "sine", 0.08); break;
+        case 5: playTone(180, 480, 0.12, "square", 0.09); break;
+        case 6: playTone(240, 90, 0.18, "sawtooth", 0.08); break;
+        case 7:
           playTone(523, 523, 0.12, "square", 0.08);
           setTimeout(() => playTone(659, 659, 0.12, "square", 0.08), 110);
           setTimeout(() => playTone(784, 1046, 0.26, "square", 0.09), 220);
           break;
-        case 8: playTone(760, 320, 0.06, "square", 0.04); break; // Laser
-        case 9: playTone(160, 50, 0.16, "sawtooth", 0.07); break; // Boom
-        case 10: playTone(440, 880, 0.16, "triangle", 0.08); break; // Powerup
-        case 11: playTone(140, 70, 0.07, "triangle", 0.07); break; // Hard drop
-        case 12: playTone(520, 920, 0.18, "square", 0.08); break; // Line clear
+        case 8: playTone(760, 320, 0.06, "square", 0.04); break;
+        case 9: playTone(160, 50, 0.16, "sawtooth", 0.07); break;
+        case 10: playTone(440, 880, 0.16, "triangle", 0.08); break;
+        case 11: playTone(140, 70, 0.07, "triangle", 0.07); break;
+        case 12: playTone(520, 920, 0.18, "square", 0.08); break;
       }
     }
 
-    async function boot() {
+    // Profile selection (Emmy & Kennedy)
+    let activeProfile = loadProfile("emmy");
+    const modal = document.getElementById("profileModal");
+    const charGrid = document.getElementById("charGrid");
+    const eduWrap = document.getElementById("eduWrap");
+    const wasmWrap = document.getElementById("wasmWrap");
+    const touchPad = document.getElementById("touchPad");
+    const hintEl = document.getElementById("controlsHint");
+
+    function updateProfilePill() {
+      document.getElementById("pillAvatar").textContent = activeProfile.avatar;
+      document.getElementById("pillName").textContent = activeProfile.name;
+      document.getElementById("pillStars").textContent = `★ ${activeProfile.stars}`;
+      document.getElementById("profilePill").style.borderColor = activeProfile.color;
+    }
+
+    const edu = new EduArcade(eduWrap, playSfx, () => updateProfilePill());
+
+    function openProfileModal() {
+      charGrid.innerHTML = Object.values(PROFILES)
+        .map((meta) => {
+          const data = loadProfile(meta.id);
+          const masteredCount = Object.values(data.mastered).filter((m) => m.mastered).length;
+          return `<button class="char-card" data-pid="${meta.id}" style="border-color:${meta.color}">
+            <span class="char-emoji">${meta.avatar}</span>
+            <span class="char-name">${meta.name}</span>
+            <span class="char-stats">★ ${data.stars} Stars · ${masteredCount} Mastered</span>
+          </button>`;
+        })
+        .join("");
+      charGrid.querySelectorAll(".char-card").forEach((c) => {
+        c.addEventListener("click", () => {
+          ensureAudio();
+          playSfx(10);
+          activeProfile = loadProfile(c.dataset.pid);
+          updateProfilePill();
+          edu.setProfile(activeProfile);
+          modal.classList.add("hidden");
+        });
+      });
+      modal.classList.remove("hidden");
+    }
+
+    document.getElementById("profilePill").addEventListener("click", openProfileModal);
+
+    // Boot Rust WASM Arcade
+    let wasm = null;
+    let inWasmMode = false;
+    let heldMask = 0;
+
+    async function bootWasm() {
       const resp = await fetch("./arcade.wasm");
       const bytes = await resp.arrayBuffer();
       const { instance } = await WebAssembly.instantiate(bytes, {});
-      const wasm = instance.exports;
-
+      wasm = instance.exports;
       wasm.init((Date.now() & 0xffffffff) >>> 0);
 
       const canvas = document.getElementById("screen");
@@ -251,39 +593,88 @@
       const w = wasm.fb_w();
       const h = wasm.fb_h();
       const imgData = ctx.createImageData(w, h);
-      const hintEl = document.getElementById("controlsHint");
-      hintEl.innerHTML = HINTS[0];
 
-      let heldMask = 0;
+      let last = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (inWasmMode && modal.classList.contains("hidden")) {
+          wasm.tick(dt);
+          let sfx = wasm.pop_sfx();
+          while (sfx !== 0) {
+            playSfx(sfx);
+            sfx = wasm.pop_sfx();
+          }
+          const ptr = wasm.fb_ptr();
+          const fb = new Uint8ClampedArray(wasm.memory.buffer, ptr, w * h * 4);
+          imgData.data.set(fb);
+          ctx.putImageData(imgData, 0, 0);
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
 
-      document.querySelectorAll(".tab").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          ensureAudio();
-          const gid = Number(btn.dataset.game);
+    // Tab Switching (Learning vs Rust WASM Arcade)
+    function setActiveTab(btn) {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      btn.blur();
+    }
+
+    document.querySelectorAll(".tab[data-edu]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ensureAudio();
+        setActiveTab(btn);
+        inWasmMode = false;
+        wasmWrap.classList.add("hidden");
+        touchPad.classList.remove("show-touch");
+        eduWrap.classList.remove("hidden");
+        edu.setProfile(activeProfile);
+        edu.openGame(btn.dataset.edu);
+        hintEl.innerHTML = "Pick ONE focused skill pack — practice until you earn the <strong>★ MASTERED</strong> badge!";
+      });
+    });
+
+    document.querySelectorAll(".tab[data-wasm]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ensureAudio();
+        setActiveTab(btn);
+        edu.stop();
+        eduWrap.classList.add("hidden");
+        wasmWrap.classList.remove("hidden");
+        touchPad.classList.add("show-touch");
+        inWasmMode = true;
+        const gid = Number(btn.dataset.wasm);
+        if (wasm) {
           wasm.select_game(gid);
           heldMask = 0;
           wasm.set_held(0);
-          document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          hintEl.innerHTML = HINTS[gid];
-          btn.blur();
-        });
-      });
-
-      const soundBtn = document.getElementById("soundBtn");
-      soundBtn.addEventListener("click", () => {
-        soundOn = !soundOn;
-        soundBtn.textContent = soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
-        soundBtn.classList.toggle("muted", !soundOn);
-        if (soundOn) ensureAudio();
-        soundBtn.blur();
-      });
-
-      window.addEventListener("keydown", (e) => {
-        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
-          e.preventDefault();
         }
-        ensureAudio();
+        hintEl.innerHTML = WASM_HINTS[gid];
+      });
+    });
+
+    const soundBtn = document.getElementById("soundBtn");
+    soundBtn.addEventListener("click", () => {
+      soundOn = !soundOn;
+      soundBtn.textContent = soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
+      soundBtn.classList.toggle("muted", !soundOn);
+      if (soundOn) ensureAudio();
+      soundBtn.blur();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (!modal.classList.contains("hidden")) return;
+      ensureAudio();
+      if (!inWasmMode) {
+        edu.handleKeyDown(e);
+        return;
+      }
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (wasm) {
         if (HELD_BITS[e.code]) {
           heldMask |= HELD_BITS[e.code];
           wasm.set_held(heldMask);
@@ -291,64 +682,46 @@
         if (!e.repeat && KEY_CODES[e.code]) {
           wasm.key_press(KEY_CODES[e.code]);
         }
-      }, { passive: false });
-
-      window.addEventListener("keyup", (e) => {
-        if (HELD_BITS[e.code]) {
-          heldMask &= ~HELD_BITS[e.code];
-          wasm.set_held(heldMask);
-        }
-      });
-
-      window.addEventListener("blur", () => {
-        heldMask = 0;
-        wasm.set_held(0);
-      });
-
-      // Touch controls for tablets/phones
-      const touchMap = { left: HELD_BITS.ArrowLeft, right: HELD_BITS.ArrowRight, up: HELD_BITS.ArrowUp, down: HELD_BITS.ArrowDown };
-      document.querySelectorAll(".tbtn").forEach((btn) => {
-        const bit = touchMap[btn.dataset.hold] || 0;
-        const press = Number(btn.dataset.press || 0);
-        btn.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          ensureAudio();
-          if (bit) { heldMask |= bit; wasm.set_held(heldMask); }
-          if (press) wasm.key_press(press);
-        });
-        const release = () => {
-          if (bit) { heldMask &= ~bit; wasm.set_held(heldMask); }
-        };
-        btn.addEventListener("pointerup", release);
-        btn.addEventListener("pointercancel", release);
-        btn.addEventListener("pointerleave", release);
-      });
-
-      let last = performance.now();
-      function frame(now) {
-        const dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
-
-        wasm.tick(dt);
-        let sfx = wasm.pop_sfx();
-        while (sfx !== 0) {
-          playSfx(sfx);
-          sfx = wasm.pop_sfx();
-        }
-
-        const ptr = wasm.fb_ptr();
-        const fb = new Uint8ClampedArray(wasm.memory.buffer, ptr, w * h * 4);
-        imgData.data.set(fb);
-        ctx.putImageData(imgData, 0, 0);
-
-        requestAnimationFrame(frame);
       }
-      requestAnimationFrame(frame);
-    }
+    }, { passive: false });
 
-    boot().catch((err) => {
-      document.getElementById("controlsHint").textContent = "Failed to load WASM: " + err;
+    window.addEventListener("keyup", (e) => {
+      if (inWasmMode && wasm && HELD_BITS[e.code]) {
+        heldMask &= ~HELD_BITS[e.code];
+        wasm.set_held(heldMask);
+      }
     });
+
+    window.addEventListener("blur", () => {
+      heldMask = 0;
+      if (wasm) wasm.set_held(0);
+    });
+
+    // Touch controls for WASM games
+    const touchMap = { left: HELD_BITS.ArrowLeft, right: HELD_BITS.ArrowRight, up: HELD_BITS.ArrowUp, down: HELD_BITS.ArrowDown };
+    document.querySelectorAll(".tbtn").forEach((btn) => {
+      const bit = touchMap[btn.dataset.hold] || 0;
+      const press = Number(btn.dataset.press || 0);
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        ensureAudio();
+        if (wasm && bit) { heldMask |= bit; wasm.set_held(heldMask); }
+        if (wasm && press) wasm.key_press(press);
+      });
+      const release = () => {
+        if (wasm && bit) { heldMask &= ~bit; wasm.set_held(heldMask); }
+      };
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointercancel", release);
+      btn.addEventListener("pointerleave", release);
+    });
+
+    // Initialize default view + open Emmy/Kennedy character select!
+    updateProfilePill();
+    edu.setProfile(activeProfile);
+    edu.openGame("math");
+    openProfileModal();
+    bootWasm();
   </script>
 </body>
 </html>
