@@ -57,10 +57,12 @@ export class ExtraFunArcade {
   handleKeyDown(e) {
     if (!this.active) return false;
     if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+      if (this.active === "kart" && !this.held.left) this.shiftKartLane(-1);
       this.held.left = true;
       return true;
     }
     if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+      if (this.active === "kart" && !this.held.right) this.shiftKartLane(1);
       this.held.right = true;
       return true;
     }
@@ -83,19 +85,19 @@ export class ExtraFunArcade {
   }
 
   // ==========================================================================
-  // 1. 🧱 STAR BOUNCE (BRICK BREAKER)
+  // 1. 🧱 STAR BOUNCE (BRICK BREAKER — Gentle Slow Start + Lots of Space!)
   // ==========================================================================
   startBrickBreaker() {
-    const W = 640, H = 420;
+    const W = 640, H = 520;
     this.brick = {
       W, H,
       stage: 1,
       score: 0,
       hearts: 5,
       paddleX: W / 2,
-      paddleW: 112,
+      paddleW: 132,
       wideTimer: 0,
-      balls: [{ x: W / 2, y: H - 56, vx: 3.2, vy: -3.8 }],
+      balls: [{ x: W / 2, y: H - 64, vx: 1.5, vy: -1.9 }],
       bricks: [],
       powerups: [],
       particles: [],
@@ -138,18 +140,17 @@ export class ExtraFunArcade {
     const b = this.brick;
     b.stage = stage;
     b.bricks = [];
-    const cols = 10, rows = 5;
+    const cols = 10, rows = 4;
     const bw = 54, bh = 20, gap = 6;
     const ox = (b.W - (cols * (bw + gap) - gap)) / 2;
-    const oy = 46;
+    const oy = 28;
     const rowCols = ["#ff4d6d", "#ff9f43", "#ffde42", "#4ff5a5", "#4fe8ff"];
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        // Fun varied stage shapes!
-        if (stage === 2 && (c === 0 || c === 9) && r > 2) continue;
-        if (stage === 3 && (r + c) % 2 === 1 && r > 0 && r < 4) continue;
-        if (stage === 4 && (c === 4 || c === 5) && r < 3) continue;
+        if (stage === 2 && (c === 0 || c === 9) && r > 1) continue;
+        if (stage === 3 && (r + c) % 2 === 1 && r > 0 && r < 3) continue;
+        if (stage === 4 && (c === 4 || c === 5) && r < 2) continue;
         b.bricks.push({
           x: ox + c * (bw + gap),
           y: oy + r * (bh + gap),
@@ -160,8 +161,9 @@ export class ExtraFunArcade {
         });
       }
     }
-    const spd = 3.2 + Math.min(stage - 1, 4) * 0.35;
-    b.balls = [{ x: b.W / 2, y: b.H - 58, vx: spd * 0.8, vy: -spd }];
+    // Gentle, kid-friendly slow ball speed!
+    const spd = 1.9 + Math.min(stage - 1, 5) * 0.25;
+    b.balls = [{ x: b.W / 2, y: b.H - 64, vx: spd * 0.75, vy: -spd }];
     b.powerups = [];
     const t = this.root.querySelector("#brickTitle");
     if (t) t.textContent = `🧱 Star Bounce · Stage ${stage}`;
@@ -178,7 +180,7 @@ export class ExtraFunArcade {
       if (this.held.right) b.paddleX += 7.5;
       if (b.wideTimer > 0) {
         b.wideTimer -= 0.016;
-        if (b.wideTimer <= 0) b.paddleW = 112;
+        if (b.wideTimer <= 0) b.paddleW = 132;
       }
       b.paddleX = Math.max(b.paddleW / 2 + 6, Math.min(b.W - b.paddleW / 2 - 6, b.paddleX));
 
@@ -201,9 +203,9 @@ export class ExtraFunArcade {
         ) {
           const offset = (ball.x - b.paddleX) / (b.paddleW / 2);
           const spd = Math.hypot(ball.vx, ball.vy);
-          const angle = offset * 1.1;
+          const angle = offset * 1.05;
           ball.vx = Math.sin(angle) * spd;
-          ball.vy = -Math.max(2.4, Math.cos(angle) * spd);
+          ball.vy = -Math.max(1.5, Math.cos(angle) * spd);
           this.playSfx(1);
         }
 
@@ -248,7 +250,8 @@ export class ExtraFunArcade {
           const fb = this.root.querySelector("#brickFb");
           if (fb) fb.textContent = `Great game! Score: ${b.score} — Tap the screen or press Space to play again!`;
         } else {
-          b.balls.push({ x: b.paddleX, y: b.H - 58, vx: 3.0, vy: -3.6 });
+          const spd = 1.9 + Math.min(b.stage - 1, 5) * 0.25;
+          b.balls.push({ x: b.paddleX, y: b.H - 64, vx: spd * 0.75, vy: -spd });
         }
       }
 
@@ -580,98 +583,70 @@ export class ExtraFunArcade {
   }
 
   // ==========================================================================
-  // 3. 🏎️ BUMPER KART RACE (Top-Down Cartoon Oval Racer with Auto-Gas!)
+  // 3. 🏎️ TURBO HIGHWAY RACE (Easy 3-Lane Straight-Ahead Retro Road Racer!)
   // ==========================================================================
+  shiftKartLane(delta) {
+    if (!this.kart || this.kart.finished) return;
+    this.kart.lane = Math.max(0, Math.min(2, this.kart.lane + delta));
+    this.playSfx(1);
+  }
+
   startBumperKarts() {
-    const W = 640, H = 400;
-    const cx = W / 2, cy = H / 2;
-
-    // 4 Racers (Player + 3 silly cartoon bots!)
-    const makeKart = (isPlayer, name, emoji, col, laneR, startAngle, baseSpd) => ({
-      isPlayer,
-      name,
-      emoji,
-      col,
-      x: cx + Math.cos(startAngle) * laneR,
-      y: cy + Math.sin(startAngle) * (laneR * 0.62),
-      angle: startAngle + Math.PI / 2,
-      vx: 0,
-      vy: 0,
-      speed: baseSpd,
-      boost: 0,
-      lap: 1,
-      lastQuad: 0,
-      progress: 0,
-      laneR,
-      aiAngle: startAngle,
-    });
-
-    const pEmoji = this.profile?.avatar || "🦄";
-    const pCol = this.profile?.color || "#4fe8ff";
-    const karts = [
-      makeKart(true, this.profile?.name || "You", pEmoji, pCol, 220, Math.PI, 2.7),
-      makeKart(false, "Zoomer", "🐸", "#4ff5a5", 200, Math.PI - 0.14, 2.45),
-      makeKart(false, "Zippy", "🦊", "#ff9f43", 240, Math.PI - 0.24, 2.55),
-      makeKart(false, "Sparkle", "🦋", "#ff72d2", 180, Math.PI - 0.34, 2.35),
-    ];
-
-    const coins = [];
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      const r = 195 + (i % 2) * 35;
-      coins.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * (r * 0.62), taken: false });
-    }
-
-    const boosts = [0.4, 2.1, 3.6, 5.2].map((a) => ({
-      x: cx + Math.cos(a) * 215,
-      y: cy + Math.sin(a) * (215 * 0.62),
-      a,
-    }));
-
+    const W = 540, H = 480;
+    const laneXs = [150, 270, 390];
     this.kart = {
-      W, H, cx, cy,
-      karts,
-      coins,
-      boosts,
-      totalLaps: 3,
-      coinsGot: 0,
-      finished: false,
-      place: 1,
+      W, H,
+      laneXs,
+      lane: 1, // 0 = Left, 1 = Center, 2 = Right
+      carX: laneXs[1],
+      carY: H - 82,
+      roadOffset: 0,
+      dist: 0,
+      finishDist: 3600, // Fun ~35-second race to the checkered flag!
+      speed: 3.4,
+      boost: 0,
+      bonk: 0,
+      starsGot: 0,
+      spawnCd: 0.9,
+      objects: [], // { lane, y, kind: "star"|"boost"|"cone"|"turtle"|"rival" }
       particles: [],
+      finished: false,
     };
 
     this.root.innerHTML = `
       <div class="edu-stage">
         <div class="edu-topbar">
-          <div class="edu-pack-name" id="kartTitle">🏎️ Bumper Kart Race · Lap 1 / 3</div>
-          <div class="edu-progress" id="kartHud">★ 0 Coins · 1st Place</div>
+          <div class="edu-pack-name" id="kartTitle">🏎️ Turbo Highway · 0%</div>
+          <div class="edu-progress" id="kartHud">★ 0 Stars</div>
         </div>
-        <canvas id="funCanvas" width="${W}" height="${H}"></canvas>
-        <div class="edu-feedback" id="kartFb">Auto-gas is ON! Just steer ← / → (hit ⚡ Boost Pads & bump rivals!)</div>
+        <canvas id="funCanvas" width="${W}" height="${H}" style="touch-action:none;max-width:540px;"></canvas>
+        <div class="edu-feedback" id="kartFb">Switch lanes ← / → (or tap Left / Right) · Grab ★ & ⚡ Boosts!</div>
         <div class="kart-pedals">
-          <button class="choice-btn" id="kLeft">◀ STEER LEFT</button>
-          <button class="choice-btn" id="kRight">STEER RIGHT ▶</button>
+          <button class="choice-btn" id="kLeft">◀ LEFT LANE</button>
+          <button class="choice-btn" id="kRight">RIGHT LANE ▶</button>
         </div>
       </div>
     `;
 
-    const bindSteer = (sel, side) => {
-      const btn = this.root.querySelector(sel);
-      btn.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        this.held[side] = true;
-      });
-      const up = () => { this.held[side] = false; };
-      btn.addEventListener("pointerup", up);
-      btn.addEventListener("pointercancel", up);
-      btn.addEventListener("pointerleave", up);
-    };
-    bindSteer("#kLeft", "left");
-    bindSteer("#kRight", "right");
+    this.root.querySelector("#kLeft").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      this.shiftKartLane(-1);
+    });
+    this.root.querySelector("#kRight").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      this.shiftKartLane(1);
+    });
 
     const canvas = this.root.querySelector("#funCanvas");
-    canvas.addEventListener("pointerdown", () => {
-      if (this.kart?.finished) this.startBumperKarts();
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!this.kart) return;
+      if (this.kart.finished) { this.startBumperKarts(); return; }
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * W;
+      if (x < W / 3) this.kart.lane = 0;
+      else if (x < (W * 2) / 3) this.kart.lane = 1;
+      else this.kart.lane = 2;
+      this.playSfx(1);
     });
 
     this.startLoop(() => this.tickKart());
@@ -684,214 +659,183 @@ export class ExtraFunArcade {
     const ctx = canvas.getContext("2d");
 
     if (!g.finished) {
-      for (const k of g.karts) {
-        if (k.boost > 0) k.boost -= 0.016;
-        const spd = k.speed + (k.boost > 0 ? 1.7 : 0);
+      if (g.boost > 0) g.boost -= 0.016;
+      if (g.bonk > 0) g.bonk -= 0.016;
 
-        if (k.isPlayer) {
-          if (this.held.left) k.angle -= 0.062;
-          if (this.held.right) k.angle += 0.062;
-          k.x += Math.cos(k.angle) * spd;
-          k.y += Math.sin(k.angle) * spd;
-        } else {
-          // Smooth cartoon AI around oval track
-          k.aiAngle += (spd / k.laneR) * 0.92;
-          const tx = g.cx + Math.cos(k.aiAngle) * k.laneR;
-          const ty = g.cy + Math.sin(k.aiAngle) * (k.laneR * 0.62);
-          k.angle = Math.atan2(ty - k.y, tx - k.x);
-          k.x += (tx - k.x) * 0.25;
-          k.y += (ty - k.y) * 0.25;
-        }
+      const curSpeed = g.bonk > 0 ? 1.8 : g.speed + (g.boost > 0 ? 3.2 : 0);
+      g.dist += curSpeed;
+      g.roadOffset = (g.roadOffset + curSpeed * 2.2) % 48;
 
-        // Gentle rubber track boundaries (outer & inner oval — never get stuck!)
-        const nx = (k.x - g.cx) / 268;
-        const ny = (k.y - g.cy) / 166;
-        const distOuter = Math.hypot(nx, ny);
-        if (distOuter > 1.0) {
-          k.x = g.cx + (nx / distOuter) * 268;
-          k.y = g.cy + (ny / distOuter) * 166;
-        }
-        const ix = (k.x - g.cx) / 138;
-        const iy = (k.y - g.cy) / 84;
-        const distInner = Math.hypot(ix, iy);
-        if (distInner < 1.0 && distInner > 0.01) {
-          k.x = g.cx + (ix / distInner) * 138;
-          k.y = g.cy + (iy / distInner) * 84;
-        }
+      // Smoothly glide car into target lane
+      const targetX = g.laneXs[g.lane];
+      g.carX += (targetX - g.carX) * 0.22;
 
-        // Track lap progress via angle quadrants (0 -> 1 -> 2 -> 3 -> 0)
-        let ang = Math.atan2(k.y - g.cy, k.x - g.cx);
-        if (ang < 0) ang += Math.PI * 2;
-        const quad = Math.floor((ang / (Math.PI * 2)) * 4);
-        if (k.lastQuad === 3 && quad === 0) {
-          k.lap += 1;
-          if (k.isPlayer) {
-            this.playSfx(10);
-            if (k.lap > g.totalLaps) {
-              g.finished = true;
-              this.playSfx(7);
-              this.profile.stars += g.place === 1 ? 8 : 4;
-              saveProfile(this.profile);
-              this.onProfileUpdated();
-            }
-          }
-        }
-        k.lastQuad = quad;
-        k.progress = k.lap * 10 + ang;
+      // Spawn fun stars, boosts, and gentle road obstacles!
+      g.spawnCd -= 0.016;
+      if (g.spawnCd <= 0 && g.dist < g.finishDist - 350) {
+        g.spawnCd = 0.72 + Math.random() * 0.45;
+        const lane = randInt(0, 2);
+        const r = Math.random();
+        const kind = r < 0.36 ? "star" : r < 0.52 ? "boost" : r < 0.70 ? "turtle" : r < 0.86 ? "cone" : "rival";
+        g.objects.push({ lane, x: g.laneXs[lane], y: -36, kind, taken: false });
       }
 
-      // Fun bouncy bumper-kart collisions!
-      for (let i = 0; i < g.karts.length; i++) {
-        for (let j = i + 1; j < g.karts.length; j++) {
-          const a = g.karts[i], b = g.karts[j];
-          const dx = b.x - a.x, dy = b.y - a.y;
-          const d = Math.hypot(dx, dy);
-          if (d < 26 && d > 0.1) {
-            const push = (26 - d) * 0.55;
-            a.x -= (dx / d) * push;
-            a.y -= (dy / d) * push;
-            b.x += (dx / d) * push;
-            b.y += (dy / d) * push;
-            if (a.isPlayer || b.isPlayer) this.playSfx(5);
+      // Move objects & check collisions
+      for (const obj of g.objects) {
+        const objSpd = obj.kind === "rival" ? curSpeed * 0.72 : curSpeed * 1.15;
+        obj.y += objSpd;
+        if (!obj.taken && Math.abs(obj.y - g.carY) < 34 && Math.abs(obj.x - g.carX) < 34) {
+          obj.taken = true;
+          if (obj.kind === "star") {
+            g.starsGot += 1;
+            this.profile.stars += 1;
+            saveProfile(this.profile);
+            this.onProfileUpdated();
+            this.playSfx(4);
+          } else if (obj.kind === "boost") {
+            g.boost = 1.6;
+            this.playSfx(3);
+          } else {
+            // Gentle playful bonk — slows briefly, never crashes out!
+            g.bonk = 0.7;
+            this.playSfx(6);
           }
         }
       }
+      g.objects = g.objects.filter((o) => !o.taken && o.y < g.H + 50);
 
-      // Player coins & boost pads
-      const p = g.karts[0];
-      for (const coin of g.coins) {
-        if (!coin.taken && Math.hypot(p.x - coin.x, p.y - coin.y) < 22) {
-          coin.taken = true;
-          g.coinsGot += 1;
-          this.profile.stars += 1;
-          saveProfile(this.profile);
-          this.onProfileUpdated();
-          this.playSfx(4);
-        }
-      }
-      for (const bp of g.boosts) {
-        if (Math.hypot(p.x - bp.x, p.y - bp.y) < 22 && p.boost <= 0.1) {
-          p.boost = 1.1;
-          this.playSfx(3);
-        }
-      }
-
-      // Compute player place
-      const sorted = [...g.karts].sort((a, b) => b.progress - a.progress);
-      g.place = sorted.findIndex((k) => k.isPlayer) + 1;
-      const ord = ["1st", "2nd", "3rd", "4th"][g.place - 1] || "1st";
+      const pct = Math.min(100, Math.floor((g.dist / g.finishDist) * 100));
       const title = this.root.querySelector("#kartTitle");
       const hud = this.root.querySelector("#kartHud");
-      if (title) title.textContent = `🏎️ Bumper Kart Race · Lap ${Math.min(p.lap, g.totalLaps)} / ${g.totalLaps}`;
-      if (hud) hud.textContent = `★ ${g.coinsGot} Coins · ${ord} Place`;
+      if (title) title.textContent = `🏎️ Turbo Highway · ${pct}%`;
+      if (hud) hud.textContent = `★ ${g.starsGot} Stars`;
+
+      if (g.dist >= g.finishDist) {
+        g.finished = true;
+        this.playSfx(7);
+        this.profile.stars += 6;
+        saveProfile(this.profile);
+        this.onProfileUpdated();
+      }
     }
 
-    // Render Grass + Oval Track + Curbs + Finish Line
+    // Render lush green roadside + bright 3-lane highway!
     ctx.fillStyle = "#2da65b";
     ctx.fillRect(0, 0, g.W, g.H);
 
-    // Outer track curb
-    ctx.fillStyle = "#ff4d6d";
-    ctx.beginPath();
-    ctx.ellipse(g.cx, g.cy, 282, 178, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Asphalt road
-    ctx.fillStyle = "#2c344f";
-    ctx.beginPath();
-    ctx.ellipse(g.cx, g.cy, 272, 168, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Dashed lane line
-    ctx.strokeStyle = "rgba(255,222,66,0.45)";
-    ctx.lineWidth = 3;
-    ctx.setLineDash([14, 14]);
-    ctx.beginPath();
-    ctx.ellipse(g.cx, g.cy, 205, 126, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Inner grass island
-    ctx.fillStyle = "#ffde42";
-    ctx.beginPath();
-    ctx.ellipse(g.cx, g.cy, 138, 84, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#2da65b";
-    ctx.beginPath();
-    ctx.ellipse(g.cx, g.cy, 130, 76, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Checkered Finish Line (right side, angle 0)
-    for (let r = 0; r < 10; r++) {
-      for (let c = 0; c < 2; c++) {
-        ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#11162c";
-        ctx.fillRect(g.cx + 138 + r * 13, g.cy - 8 + c * 8, 13, 8);
+    // Side trees scrolling past
+    for (let i = 0; i < 6; i++) {
+      const ty = ((i * 90 + g.roadOffset * 1.9) % (g.H + 60)) - 30;
+      for (const tx of [38, g.W - 38]) {
+        ctx.fillStyle = "#1f7a42";
+        ctx.beginPath();
+        ctx.arc(tx, ty, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#4ff5a5";
+        ctx.beginPath();
+        ctx.arc(tx - 4, ty - 5, 9, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
-    // Boost pads
-    for (const bp of g.boosts) {
-      ctx.fillStyle = "#4fe8ff";
-      ctx.beginPath();
-      ctx.arc(bp.x, bp.y, 13, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#11162c";
-      ctx.font = "bold 14px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("⚡", bp.x, bp.y + 1);
+    // Red & white curbs
+    for (let y = -48; y < g.H + 48; y += 24) {
+      const sy = y + (g.roadOffset % 48);
+      ctx.fillStyle = ((Math.floor(y / 24)) % 2 === 0) ? "#ff4d6d" : "#ffffff";
+      ctx.fillRect(76, sy, 14, 24);
+      ctx.fillRect(g.W - 90, sy, 14, 24);
     }
 
-    // Star coins
-    for (const coin of g.coins) {
-      if (coin.taken) continue;
-      ctx.fillStyle = "#ffde42";
-      ctx.beginPath();
-      ctx.arc(coin.x, coin.y, 8, 0, Math.PI * 2);
-      ctx.fill();
+    // Road asphalt
+    ctx.fillStyle = "#2a334e";
+    ctx.fillRect(90, 0, g.W - 180, g.H);
+
+    // Dashed lane dividers
+    ctx.fillStyle = "rgba(255, 222, 66, 0.7)";
+    for (let y = -48; y < g.H + 48; y += 48) {
+      const sy = y + g.roadOffset;
+      ctx.fillRect(210 - 3, sy, 6, 26);
+      ctx.fillRect(330 - 3, sy, 6, 26);
     }
 
-    // Karts!
-    for (const k of g.karts) {
-      ctx.save();
-      ctx.translate(k.x, k.y);
-      ctx.rotate(k.angle);
-      if (k.boost > 0) {
+    // Checkered Finish Line when near the end!
+    const distLeft = g.finishDist - g.dist;
+    if (distLeft < 420) {
+      const fy = g.carY - distLeft;
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 18; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#11162c";
+          ctx.fillRect(90 + c * 20, fy + r * 14, 20, 14);
+        }
+      }
+    }
+
+    // Road Objects
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const obj of g.objects) {
+      if (obj.kind === "star") {
         ctx.fillStyle = "#ffde42";
-        ctx.fillRect(-24, -6, 12, 12);
+        ctx.beginPath();
+        ctx.arc(obj.x, obj.y, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = "20px serif";
+        ctx.fillText("⭐", obj.x, obj.y + 1);
+      } else if (obj.kind === "boost") {
+        ctx.fillStyle = "#4fe8ff";
+        ctx.fillRect(obj.x - 26, obj.y - 14, 52, 28);
+        ctx.font = "22px serif";
+        ctx.fillText("⚡", obj.x, obj.y + 1);
+      } else if (obj.kind === "turtle") {
+        ctx.font = "32px serif";
+        ctx.fillText("🐢", obj.x, obj.y);
+      } else if (obj.kind === "cone") {
+        ctx.font = "30px serif";
+        ctx.fillText("🚧", obj.x, obj.y);
+      } else {
+        ctx.fillStyle = "#ff9f43";
+        ctx.fillRect(obj.x - 18, obj.y - 24, 36, 48);
+        ctx.font = "20px serif";
+        ctx.fillText("🦊", obj.x, obj.y);
       }
-      ctx.fillStyle = k.col;
-      ctx.fillRect(-14, -10, 28, 20);
-      ctx.fillStyle = "#11162c";
-      ctx.fillRect(-10, -12, 8, 4);
-      ctx.fillRect(4, -12, 8, 4);
-      ctx.fillRect(-10, 8, 8, 4);
-      ctx.fillRect(4, 8, 8, 4);
-      ctx.restore();
-
-      ctx.font = "16px serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(k.emoji, k.x, k.y);
     }
+
+    // Player Race Car!
+    const px = g.carX + (g.bonk > 0 ? Math.sin(g.bonk * 40) * 5 : 0);
+    const py = g.carY;
+    if (g.boost > 0) {
+      ctx.fillStyle = "#ffde42";
+      ctx.fillRect(px - 10, py + 26, 20, 18);
+      ctx.fillStyle = "#4fe8ff";
+      ctx.fillRect(px - 5, py + 26, 10, 26);
+    }
+    ctx.fillStyle = this.profile?.color || "#4fe8ff";
+    ctx.fillRect(px - 20, py - 26, 40, 52);
+    ctx.fillStyle = "#11162c";
+    ctx.fillRect(px - 24, py - 18, 6, 14);
+    ctx.fillRect(px + 18, py - 18, 6, 14);
+    ctx.fillRect(px - 24, py + 8, 6, 14);
+    ctx.fillRect(px + 18, py + 8, 6, 14);
+    ctx.fillStyle = "#eef4ff";
+    ctx.fillRect(px - 13, py - 14, 26, 14);
+    ctx.font = "22px serif";
+    ctx.fillText(this.profile?.avatar || "🦄", px, py + 8);
 
     if (g.finished) {
-      const ord = ["1ST PLACE 🏆", "2ND PLACE 🥈", "3RD PLACE 🥉", "4TH PLACE ★"][g.place - 1];
-      ctx.fillStyle = "rgba(10,14,36,0.88)";
-      ctx.fillRect(130, 125, 380, 145);
+      ctx.fillStyle = "rgba(10,14,36,0.90)";
+      ctx.fillRect(70, 145, g.W - 140, 160);
       ctx.strokeStyle = "#ffde42";
       ctx.lineWidth = 3;
-      ctx.strokeRect(130, 125, 380, 145);
+      ctx.strokeRect(70, 145, g.W - 140, 160);
       ctx.fillStyle = "#ffde42";
       ctx.font = "bold 28px ui-monospace, monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(ord, g.W / 2, 175);
+      ctx.fillText("🏆 YOU WON! 🏆", g.W / 2, 192);
       ctx.fillStyle = "#4ff5a5";
       ctx.font = "bold 18px ui-monospace, monospace";
-      ctx.fillText(`AWESOME RACING, ${(this.profile?.name || "HERO").toUpperCase()}!`, g.W / 2, 210);
+      ctx.fillText(`STARS COLLECTED: ${g.starsGot} (+6 BONUS ★)`, g.W / 2, 232);
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 14px ui-monospace, monospace";
-      ctx.fillText("TAP TRACK OR PRESS SPACE TO RACE AGAIN", g.W / 2, 245);
+      ctx.fillText("TAP ROAD OR PRESS SPACE TO RACE AGAIN", g.W / 2, 272);
     }
   }
 

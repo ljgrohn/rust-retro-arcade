@@ -21,14 +21,15 @@ const GARDEN_PADS = [
 ];
 
 // ============================================================================
-// 2. FRACTION SWIPE LEVELS (Adaptive "Tinder for Fractions")
+// 2. 🐊 FRACTION GATOR LEVELS ("Which One Is Bigger?" — Adaptive 6-Level Ladder)
 // ============================================================================
-const FRAC_LEVELS = [
-  { name: "Level 1 · Halves & Wholes", denoms: [2], equiv: false },
-  { name: "Level 2 · Halves, Thirds & Quarters", denoms: [2, 3, 4], equiv: false },
-  { name: "Level 3 · Up to Sixths", denoms: [2, 3, 4, 5, 6], equiv: false },
-  { name: "Level 4 · Up to Eighths", denoms: [3, 4, 5, 6, 8], equiv: false },
-  { name: "Level 5 · Equivalent Fractions! (2/4 = 1/2)", denoms: [2, 3, 4, 6, 8], equiv: true },
+const GATOR_LEVELS = [
+  { name: "Level 1 · Pizza vs Pizza", mode: "pizza_both" },
+  { name: "Level 2 · Pizza + Numbers", mode: "pizza_and_num" },
+  { name: "Level 3 · Pizza vs Fraction!", mode: "mixed" },
+  { name: "Level 4 · Same Bottom Number", mode: "same_denom" },
+  { name: "Level 5 · Unit Fractions (1/2 vs 1/6)", mode: "unit" },
+  { name: "Level 6 · Master Fractions (1/5 vs 2/100)", mode: "master" },
 ];
 
 export class ExtraLearningArcade {
@@ -72,11 +73,11 @@ export class ExtraLearningArcade {
     if (!this.active) return false;
     if (this.active === "fraction" && this.frac && !this.frac.locked) {
       if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
-        this.judgeFraction(false);
+        this.judgeGator("left");
         return true;
       }
       if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
-        this.judgeFraction(true);
+        this.judgeGator("right");
         return true;
       }
     }
@@ -213,20 +214,20 @@ export class ExtraLearningArcade {
   }
 
   // --------------------------------------------------------------------------
-  // FRACTION SWIPE ("Tinder for Fractions!")
+  // 🐊 FRACTION GATOR ("Which One Is Bigger?" — Swipe or Tap Toward Bigger!)
   // --------------------------------------------------------------------------
   startFractionSwipe() {
-    const lvl = Math.max(1, Math.min(FRAC_LEVELS.length, this.profile?.fracLevel || 1));
+    const lvl = Math.max(1, Math.min(GATOR_LEVELS.length, this.profile?.fracLevel || 1));
     this.frac = {
       level: lvl,
       goal: 8,
       progress: 0,
       wrongStreak: 0,
-      card: null,
+      left: null,
+      right: null,
       locked: false,
-      dragX: 0,
-      dragging: false,
       startX: 0,
+      dragging: false,
     };
 
     this.root.innerHTML = `
@@ -234,178 +235,186 @@ export class ExtraLearningArcade {
         <div class="edu-topbar">
           <div class="lvl-controls">
             <button class="lvl-nudge" id="fracDown">−</button>
-            <div class="edu-pack-name" id="fracLvlName">🍕 ${FRAC_LEVELS[lvl - 1].name}</div>
+            <div class="edu-pack-name" id="fracLvlName">🐊 ${GATOR_LEVELS[lvl - 1].name}</div>
             <button class="lvl-nudge" id="fracUp">+</button>
           </div>
           <div class="edu-progress" id="fracProg">0 / 8 ★</div>
         </div>
-        <div class="edu-feedback" id="fracFb">Does the pizza match the fraction? Swipe RIGHT (Match) or LEFT (Nope)!</div>
-        <div class="swipe-arena">
-          <div class="swipe-card" id="swipeCard">
-            <div class="swipe-stamp nope" id="stampNope">NOPE ✕</div>
-            <div class="swipe-stamp match" id="stampMatch">MATCH ✓</div>
-            <canvas id="pizzaCanvas" width="240" height="240"></canvas>
-            <div class="frac-label" id="fracLabel">1 / 2</div>
+        <div class="edu-feedback" id="fracFb">Which one is BIGGER? Swipe or tap the bigger side for the Gator!</div>
+        <div class="gator-arena" id="gatorArena">
+          <button class="gator-card" id="gatorLeft">
+            <canvas id="pizzaLeft" width="160" height="160"></canvas>
+            <div class="gator-frac" id="fracLeft">1 / 2</div>
+          </button>
+          <div class="gator-center" id="gatorCenter">
+            <div class="gator-emoji" id="gatorEmoji">🐊</div>
+            <div class="gator-mouth" id="gatorMouth">?</div>
           </div>
-        </div>
-        <div class="swipe-btns">
-          <button class="swipe-btn nope-btn" id="btnNope">✕ NOPE</button>
-          <button class="swipe-btn match-btn" id="btnMatch">✓ MATCH!</button>
+          <button class="gator-card" id="gatorRight">
+            <canvas id="pizzaRight" width="160" height="160"></canvas>
+            <div class="gator-frac" id="fracRight">1 / 4</div>
+          </button>
         </div>
       </div>
     `;
 
     this.root.querySelector("#fracDown").addEventListener("click", () => this.nudgeFrac(-1));
     this.root.querySelector("#fracUp").addEventListener("click", () => this.nudgeFrac(1));
-    this.root.querySelector("#btnNope").addEventListener("click", () => this.judgeFraction(false));
-    this.root.querySelector("#btnMatch").addEventListener("click", () => this.judgeFraction(true));
+    this.root.querySelector("#gatorLeft").addEventListener("click", () => this.judgeGator("left"));
+    this.root.querySelector("#gatorRight").addEventListener("click", () => this.judgeGator("right"));
 
-    // Real Tinder-style touch/mouse drag-to-swipe!
-    const cardEl = this.root.querySelector("#swipeCard");
-    cardEl.addEventListener("pointerdown", (e) => {
+    // Swipe toward the bigger side anywhere on the arena!
+    const arena = this.root.querySelector("#gatorArena");
+    arena.addEventListener("pointerdown", (e) => {
       if (!this.frac || this.frac.locked) return;
       this.frac.dragging = true;
       this.frac.startX = e.clientX;
-      this.frac.dragX = 0;
-      cardEl.setPointerCapture(e.pointerId);
-      cardEl.style.transition = "none";
     });
-    cardEl.addEventListener("pointermove", (e) => {
-      if (!this.frac || !this.frac.dragging) return;
-      const dx = e.clientX - this.frac.startX;
-      this.frac.dragX = dx;
-      const rot = dx * 0.08;
-      cardEl.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
-      const matchStamp = this.root.querySelector("#stampMatch");
-      const nopeStamp = this.root.querySelector("#stampNope");
-      if (matchStamp) matchStamp.style.opacity = Math.min(1, Math.max(0, (dx - 25) / 70));
-      if (nopeStamp) nopeStamp.style.opacity = Math.min(1, Math.max(0, (-dx - 25) / 70));
-    });
-    const endDrag = () => {
+    arena.addEventListener("pointerup", (e) => {
       if (!this.frac || !this.frac.dragging) return;
       this.frac.dragging = false;
-      const dx = this.frac.dragX;
-      if (dx > 75) {
-        this.judgeFraction(true);
-      } else if (dx < -75) {
-        this.judgeFraction(false);
-      } else {
-        cardEl.style.transition = "transform 0.2s ease";
-        cardEl.style.transform = "translateX(0px) rotate(0deg)";
-        const ms = this.root.querySelector("#stampMatch");
-        const ns = this.root.querySelector("#stampNope");
-        if (ms) ms.style.opacity = 0;
-        if (ns) ns.style.opacity = 0;
-      }
-    };
-    cardEl.addEventListener("pointerup", endDrag);
-    cardEl.addEventListener("pointercancel", endDrag);
+      const dx = e.clientX - this.frac.startX;
+      if (dx < -45) this.judgeGator("left");
+      else if (dx > 45) this.judgeGator("right");
+    });
 
-    this.nextFractionCard();
+    this.nextGatorPair();
   }
 
   nudgeFrac(delta) {
     const s = this.frac;
     if (!s) return;
-    const next = Math.max(1, Math.min(FRAC_LEVELS.length, s.level + delta));
+    const next = Math.max(1, Math.min(GATOR_LEVELS.length, s.level + delta));
     if (next === s.level) return;
     s.level = next;
     s.progress = 0;
     s.wrongStreak = 0;
     this.profile.fracLevel = next;
     saveProfile(this.profile);
-    this.nextFractionCard();
+    this.nextGatorPair();
   }
 
-  nextFractionCard() {
+  generateGatorPair(mode) {
+    const pickDistinct = (genFn) => {
+      for (let i = 0; i < 40; i++) {
+        const a = genFn();
+        const b = genFn();
+        if (Math.abs(a.n / a.d - b.n / b.d) >= 0.08) return [a, b];
+      }
+      return [{ n: 1, d: 2 }, { n: 1, d: 4 }];
+    };
+
+    let pair;
+    if (mode === "pizza_both" || mode === "pizza_and_num") {
+      const denoms = [2, 3, 4];
+      pair = pickDistinct(() => {
+        const d = denoms[randInt(0, denoms.length - 1)];
+        return { n: randInt(1, d), d };
+      });
+    } else if (mode === "mixed") {
+      const denoms = [2, 3, 4, 6];
+      pair = pickDistinct(() => {
+        const d = denoms[randInt(0, denoms.length - 1)];
+        return { n: randInt(1, d), d };
+      });
+    } else if (mode === "same_denom") {
+      const d = [3, 4, 5, 6, 8][randInt(0, 4)];
+      const n1 = randInt(1, d);
+      let n2 = randInt(1, d);
+      while (n2 === n1) n2 = randInt(1, d);
+      pair = [{ n: n1, d }, { n: n2, d }];
+    } else if (mode === "unit") {
+      const denoms = [2, 3, 4, 5, 6, 8, 10];
+      const d1 = denoms[randInt(0, denoms.length - 1)];
+      let d2 = denoms[randInt(0, denoms.length - 1)];
+      while (d2 === d1) d2 = denoms[randInt(0, denoms.length - 1)];
+      pair = [{ n: 1, d: d1 }, { n: 1, d: d2 }];
+    } else {
+      // Master comparisons (including fun surprises like 1/5 vs 2/100!)
+      const specials = [
+        [{ n: 1, d: 5 }, { n: 2, d: 100 }],
+        [{ n: 1, d: 4 }, { n: 3, d: 100 }],
+        [{ n: 1, d: 3 }, { n: 5, d: 100 }],
+        [{ n: 3, d: 4 }, { n: 2, d: 5 }],
+        [{ n: 5, d: 6 }, { n: 1, d: 2 }],
+        [{ n: 2, d: 3 }, { n: 3, d: 8 }],
+        [{ n: 7, d: 8 }, { n: 2, d: 3 }],
+        [{ n: 1, d: 2 }, { n: 9, d: 100 }],
+        [{ n: 4, d: 5 }, { n: 1, d: 4 }],
+      ];
+      pair = specials[randInt(0, specials.length - 1)].map((x) => ({ ...x }));
+      if (Math.random() < 0.5) pair.reverse();
+    }
+
+    // Decide what each side displays (pizza, fraction text, or both!)
+    const [L, R] = pair;
+    if (mode === "pizza_both") {
+      L.showPizza = true; L.showText = false;
+      R.showPizza = true; R.showText = false;
+    } else if (mode === "pizza_and_num") {
+      L.showPizza = true; L.showText = true;
+      R.showPizza = true; R.showText = true;
+    } else if (mode === "mixed") {
+      const leftIsPizza = Math.random() < 0.5;
+      L.showPizza = leftIsPizza; L.showText = !leftIsPizza;
+      R.showPizza = !leftIsPizza; R.showText = leftIsPizza;
+    } else {
+      L.showPizza = false; L.showText = true;
+      R.showPizza = false; R.showText = true;
+    }
+    return [L, R];
+  }
+
+  nextGatorPair() {
     const s = this.frac;
     if (!s) return;
     s.locked = false;
 
-    const def = FRAC_LEVELS[s.level - 1];
-    const denom = def.denoms[randInt(0, def.denoms.length - 1)];
-    const numer = randInt(1, denom);
-    const isMatch = Math.random() < 0.52;
-
-    let shownN = numer;
-    let shownD = denom;
-
-    if (isMatch) {
-      // On Level 5, sometimes show an equivalent fraction (e.g. pizza has 2/4, label says 1/2!)
-      if (def.equiv && denom % 2 === 0 && numer % 2 === 0 && Math.random() < 0.6) {
-        shownN = numer / 2;
-        shownD = denom / 2;
-      }
-    } else {
-      // Create a clear visual mismatch
-      let fakeN = numer;
-      while (fakeN === numer) {
-        fakeN = randInt(1, denom);
-        if (denom === 2) {
-          // For halves, mismatch can be 1/2 vs 2/2 or 1/4!
-          if (Math.random() < 0.5) {
-            fakeN = numer === 1 ? 2 : 1;
-          } else {
-            shownD = 4;
-            fakeN = 1;
-            break;
-          }
-        }
-      }
-      shownN = fakeN;
-      if (shownN * denom === numer * shownD) {
-        shownN = (shownN % shownD) + 1;
-      }
-    }
-
-    s.card = {
-      pizzaN: numer,
-      pizzaD: denom,
-      shownN,
-      shownD,
-      isMatch: numer * shownD === shownN * denom,
-    };
+    const def = GATOR_LEVELS[s.level - 1];
+    const [L, R] = this.generateGatorPair(def.mode);
+    s.left = L;
+    s.right = R;
 
     const nm = this.root.querySelector("#fracLvlName");
     const pr = this.root.querySelector("#fracProg");
-    const lbl = this.root.querySelector("#fracLabel");
-    const cardEl = this.root.querySelector("#swipeCard");
-    if (nm) nm.textContent = `🍕 ${def.name}`;
+    const mouth = this.root.querySelector("#gatorMouth");
+    if (nm) nm.textContent = `🐊 ${def.name}`;
     if (pr) pr.textContent = `${s.progress} / ${s.goal} ★`;
-    if (lbl) lbl.textContent = `${shownN} / ${shownD}`;
-    if (cardEl) {
-      cardEl.style.transition = "none";
-      cardEl.style.transform = "translateX(0px) rotate(0deg)";
-      cardEl.style.opacity = "1";
+    if (mouth) {
+      mouth.textContent = "?";
+      mouth.style.color = "#ffde42";
     }
-    const ms = this.root.querySelector("#stampMatch");
-    const ns = this.root.querySelector("#stampNope");
-    if (ms) ms.style.opacity = 0;
-    if (ns) ns.style.opacity = 0;
 
-    this.drawPizza(numer, denom);
+    const setupSide = (side, canvasId, textId, cardId) => {
+      const cv = this.root.querySelector(canvasId);
+      const tx = this.root.querySelector(textId);
+      const card = this.root.querySelector(cardId);
+      if (card) card.classList.remove("chomp-win", "chomp-miss");
+      if (cv) {
+        cv.classList.toggle("hidden", !side.showPizza);
+        if (side.showPizza) this.drawMiniPizza(cv, side.n, side.d);
+      }
+      if (tx) {
+        tx.classList.toggle("hidden", !side.showText);
+        tx.textContent = `${side.n} / ${side.d}`;
+        tx.classList.toggle("big-frac", !side.showPizza);
+      }
+    };
+
+    setupSide(L, "#pizzaLeft", "#fracLeft", "#gatorLeft");
+    setupSide(R, "#pizzaRight", "#fracRight", "#gatorRight");
   }
 
-  drawPizza(filled, total) {
-    const canvas = this.root.querySelector("#pizzaCanvas");
-    if (!canvas) return;
+  drawMiniPizza(canvas, filled, total) {
     const ctx = canvas.getContext("2d");
-    const cx = 120, cy = 120, r = 98;
-    ctx.clearRect(0, 0, 240, 240);
+    const cx = 80, cy = 80, r = 68;
+    ctx.clearRect(0, 0, 160, 160);
 
-    // Pizza plate
-    ctx.fillStyle = "#1f2a52";
-    ctx.beginPath();
-    ctx.arc(cx, cy, r + 10, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Draw each slice
     for (let i = 0; i < total; i++) {
       const a0 = -Math.PI / 2 + (i / total) * Math.PI * 2;
       const a1 = -Math.PI / 2 + ((i + 1) / total) * Math.PI * 2;
       const isFilled = i < filled;
 
-      // Crust rim
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, r, a0, a1);
@@ -413,30 +422,25 @@ export class ExtraLearningArcade {
       ctx.fillStyle = isFilled ? "#e89f43" : "#151c38";
       ctx.fill();
 
-      // Cheesy slice interior
       if (isFilled) {
         ctx.beginPath();
         ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, r - 12, a0, a1);
+        ctx.arc(cx, cy, r - 9, a0, a1);
         ctx.closePath();
         ctx.fillStyle = "#ffde59";
         ctx.fill();
 
-        // Cute pepperoni dots!
         const mid = (a0 + a1) / 2;
-        for (const dist of [38, 66]) {
-          const px = cx + Math.cos(mid) * dist;
-          const py = cy + Math.sin(mid) * dist;
-          ctx.fillStyle = "#ff4d6d";
-          ctx.beginPath();
-          ctx.arc(px, py, 7, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        const px = cx + Math.cos(mid) * 34;
+        const py = cy + Math.sin(mid) * 34;
+        ctx.fillStyle = "#ff4d6d";
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Crisp slice divider line
       ctx.strokeStyle = "#0b0f22";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r);
@@ -444,28 +448,33 @@ export class ExtraLearningArcade {
     }
 
     ctx.strokeStyle = "#4fe8ff";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  judgeFraction(swipedRight) {
+  judgeGator(pickedSide) {
     const s = this.frac;
-    if (!s || s.locked || !s.card) return;
+    if (!s || s.locked || !s.left || !s.right) return;
     s.locked = true;
 
-    const cardEl = this.root.querySelector("#swipeCard");
-    if (cardEl) {
-      cardEl.style.transition = "transform 0.28s ease, opacity 0.28s ease";
-      cardEl.style.transform = swipedRight
-        ? "translateX(260px) rotate(18deg)"
-        : "translateX(-260px) rotate(-18deg)";
-      cardEl.style.opacity = "0";
+    const leftVal = s.left.n / s.left.d;
+    const rightVal = s.right.n / s.right.d;
+    const bigger = leftVal > rightVal ? "left" : "right";
+    const correct = pickedSide === bigger;
+    const sym = bigger === "left" ? ">" : "<";
+
+    const mouth = this.root.querySelector("#gatorMouth");
+    if (mouth) {
+      mouth.textContent = sym;
+      mouth.style.color = "#4ff5a5";
     }
+    const winCard = this.root.querySelector(bigger === "left" ? "#gatorLeft" : "#gatorRight");
+    if (winCard) winCard.classList.add("chomp-win");
 
     const fb = this.root.querySelector("#fracFb");
-    const correct = swipedRight === s.card.isMatch;
+    const eq = `${s.left.n}/${s.left.d} ${sym} ${s.right.n}/${s.right.d}`;
 
     if (correct) {
       s.progress += 1;
@@ -475,35 +484,33 @@ export class ExtraLearningArcade {
       if (s.progress >= s.goal) {
         this.playSfx(7);
         this.profile.stars += 5;
-        if (s.level < FRAC_LEVELS.length) {
+        if (s.level < GATOR_LEVELS.length) {
           s.level += 1;
           this.profile.fracLevel = s.level;
           s.progress = 0;
           if (fb) {
             fb.style.color = "#ffde42";
-            fb.textContent = `🎉 LEVEL UP! Welcome to ${FRAC_LEVELS[s.level - 1].name}! (+5 Bonus ★)`;
+            fb.textContent = `🎉 LEVEL UP! Welcome to ${GATOR_LEVELS[s.level - 1].name}! (+5 Bonus ★)`;
           }
         } else {
           s.progress = 0;
           if (fb) {
             fb.style.color = "#ffde42";
-            fb.textContent = "🏆 FRACTION CHEF MASTER! (+5 Bonus ★)";
+            fb.textContent = "🏆 FRACTION GATOR MASTER! (+5 Bonus ★)";
           }
         }
         saveProfile(this.profile);
         this.onProfileUpdated();
-        this.later(() => this.nextFractionCard(), 1200);
+        this.later(() => this.nextGatorPair(), 1300);
       } else {
         this.playSfx(4);
         saveProfile(this.profile);
         this.onProfileUpdated();
         if (fb) {
           fb.style.color = "#4ff5a5";
-          fb.textContent = s.card.isMatch
-            ? `★ MATCH! That pizza is ${s.card.pizzaN}/${s.card.pizzaD}!`
-            : `★ GOOD EYE! That pizza was ${s.card.pizzaN}/${s.card.pizzaD}, not ${s.card.shownN}/${s.card.shownD}!`;
+          fb.textContent = `🐊 CHOMP! ${eq} — Gator eats the bigger one!`;
         }
-        this.later(() => this.nextFractionCard(), 450);
+        this.later(() => this.nextGatorPair(), 650);
       }
     } else {
       s.wrongStreak += 1;
@@ -516,15 +523,15 @@ export class ExtraLearningArcade {
         saveProfile(this.profile);
         if (fb) {
           fb.style.color = "#4fe8ff";
-          fb.textContent = `That pizza had ${s.card.pizzaN} of ${s.card.pizzaD} slices! Let's warm up on ${FRAC_LEVELS[s.level - 1].name}!`;
+          fb.textContent = `Gator wanted the bigger one (${eq})! Let's practice ${GATOR_LEVELS[s.level - 1].name}!`;
         }
-        this.later(() => this.nextFractionCard(), 1650);
+        this.later(() => this.nextGatorPair(), 1700);
       } else {
         if (fb) {
           fb.style.color = "#ffde42";
-          fb.textContent = `Count the cheesy slices: ${s.card.pizzaN} out of ${s.card.pizzaD} (${s.card.pizzaN}/${s.card.pizzaD})!`;
+          fb.textContent = `Oops! The bigger one is ${eq}!`;
         }
-        this.later(() => this.nextFractionCard(), 1300);
+        this.later(() => this.nextGatorPair(), 1250);
       }
     }
   }
