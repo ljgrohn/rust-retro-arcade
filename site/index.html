@@ -314,6 +314,16 @@
       margin-top: 6px;
     }
     .kart-pedals .choice-btn { flex: 1; font-size: 1.05rem; padding: 14px 10px; touch-action: none; }
+    .ts-bar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .ts-legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 0.78rem;
+      color: var(--dim);
+      margin-top: 2px;
+    }
     @media (pointer: coarse), (max-width: 768px) {
       .mobile-numpad { display: grid; }
       .touch-pad.show-touch { display: flex; }
@@ -826,6 +836,7 @@
       <button class="tab" data-xfun="brick">🧱 Star Bounce</button>
       <button class="tab" data-xfun="kart">🏎️ Turbo Highway</button>
       <button class="tab" data-xfun="paint">🎨 Pixel Painter</button>
+      <button class="tab" data-tswap="1">🏰 Dragon Swap</button>
     </div>
   </div>
 
@@ -871,6 +882,7 @@
     import { PROFILES, AVATARS, loadProfile, setProfileAvatar, EduArcade } from "./edu-games.js";
     import { ExtraLearningArcade } from "./extra-learning.js";
     import { ExtraFunArcade } from "./extra-arcade.js";
+    import { DragonSwapGame } from "./tower-swap.js";
 
     const WASM_HINTS = [
       "<strong>HOP HERO:</strong> Hold <strong>← / →</strong> (or A/D) to run smoothly — even while jumping! · <strong>Space</strong> to Jump (tap twice for <strong>Double Jump!</strong>) · <strong>↑ / ↓</strong> climb vines · <strong>R</strong> restart · <strong>P</strong> pause",
@@ -995,18 +1007,21 @@
     const edu = new EduArcade(eduWrap, playSfx, () => updateProfilePill());
     const xLearn = new ExtraLearningArcade(eduWrap, playTone, playSfx, () => updateProfilePill());
     const xFun = new ExtraFunArcade(eduWrap, playSfx, () => updateProfilePill());
-    let activeEngine = "edu"; // "edu" | "xlearn" | "xfun" | "wasm"
+    const tSwap = new DragonSwapGame(eduWrap, playSfx, () => updateProfilePill());
+    let activeEngine = "edu"; // "edu" | "xlearn" | "xfun" | "tswap" | "wasm"
 
     function stopAllNonWasm() {
       edu.stop();
       xLearn.stop();
       xFun.stop();
+      tSwap.stop();
     }
 
     function syncProfileToEngines() {
       edu.setProfile(activeProfile);
       xLearn.setProfile(activeProfile);
       xFun.setProfile(activeProfile);
+      tSwap.setProfile(activeProfile);
     }
 
     const avatarPicker = document.getElementById("avatarPicker");
@@ -1216,6 +1231,24 @@
           wasm.set_held(0);
         }
         hintEl.innerHTML = WASM_HINTS[gid];
+        if (autoFocusOnGame) enterFocusMode();
+      });
+    });
+
+    document.querySelectorAll(".tab[data-tswap]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ensureAudio();
+        setActiveTab(btn);
+        stopAllNonWasm();
+        activeEngine = "tswap";
+        inWasmMode = false;
+        wasmWrap.classList.add("hidden");
+        touchPad.classList.remove("show-touch");
+        hopTouchPad.classList.remove("show-hop-touch");
+        eduWrap.classList.remove("hidden");
+        tSwap.profile = activeProfile;
+        tSwap.open();
+        hintEl.innerHTML = "<strong>DRAGON SWAP:</strong> Drag or tap-swap ANY 2 adjacent tiles during Day to match 3 into towers, then watch them defend against dragons at Night!";
         if (autoFocusOnGame) enterFocusMode();
       });
     });
